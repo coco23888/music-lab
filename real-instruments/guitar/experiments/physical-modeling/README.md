@@ -12,6 +12,8 @@
 - `analysis/`               与原版录音对比的分析脚本：`decay_compare.py`(衰减对比) `calibrate_decay.py`(标定衰减参数) `calibrate_eq.py`(音色匹配EQ) `estimate_velocity.py`(从录音估计力度) `verify_reference.py`(参考音频三查)
 - `audio/`                  试听与参考：`renyuwan_orig.wav`（**原版录音，基准**）、`renyuwan_v1.wav`（v1 渲染）、`renyuwan_v2.wav`、SoundFont 尼龙/钢弦版、最初的 demo
 - `inputs/`                 MIDI 谱 + `人鱼湾原视频.mp4`（原版音源，`audio/renyuwan_orig.wav` 由它抽出）
+- `web/guitar_synth.html`   **网页版演奏器（单文件，双击即用）**：Web Audio 里跑同一套 KS，选和弦点/划琴弦、加载 MIDI
+- `docs/调整步骤与对话记录.md` 这条线是怎么一步步调出来的、参数速查表、已知局限（原始对话整理稿）
 - `references.md`           论文与资料来源
 
 依赖：`pip install numpy scipy mido`（分析脚本另需 librosa 可选）。
@@ -122,7 +124,7 @@ cd analysis && py -3.13 verify_reference.py
 
 ## 用任意 MIDI 演奏（2026-11-29 实测）
 
-**能渲染，不能实时。** 一条命令：
+**Python 侧能渲染，不能实时**（实时演奏走下一节的网页版）。一条命令：
 
 ```bash
 cd code
@@ -142,6 +144,24 @@ py -3.13 synth_v2.py 你的.mid out.wav --eq eq_profile_renyuwan.json
 - **CC / 音色切换**——Program Change、CC1/CC11、aftertouch 都不读；velocity 之外没有表情控制。
 - **实时**——整段一次性 numpy 渲染，不能边弹边响。KS 本身够便宜，要实时得改成块处理 + 环形缓冲（Python 里得靠 numba/C）。
 - **音域**——不夹到吉他音域，E1、E7 也照合成。钢琴谱直接丢进来会得到"音高对但不可能弹"的结果。
+
+## 网页版：能实时弹（2026-11-29 并入）
+
+`web/guitar_synth.html` 是单文件网页（13.7 KB，零依赖、可离线双击打开），把上面这套 KS 搬进浏览器：
+
+- **选和弦 → 点/划琴弦**：6 根弦按 `空弦 + 品位 + 变调夹` 算音高，每拨一次现场算一遍延迟线并播放（真·实时，鼠标/触屏/键盘 1–6 均可）。
+- **播放 MIDI**：内置《人鱼湾》示例（base64 内嵌），也能选本地 `.mid`。逐音先算成 buffer 再按时间排队，
+  和弦按"起音差 <8 ms 归组、低到高每音错开 25/30 ms"展开——与 `synth_v2.py` 同一策略。
+- 音色链：`master → peak(100Hz,Q4,+4) → peak(215Hz,Q6,+3) → lowShelf(300,+5) → lowpass(950,Q0.6) → compressor`。
+  注意这**不是** `eq_profile_renyuwan.json` 那条 22 段曲线，只是网页上凑的近似，所以"网页版很像"≠"v2 的标定"。
+
+**它的价值**：这是第一次做到"实时、可交互"。之前的结论是"能渲染、不能实时"（Python 侧整段 numpy 渲染），
+网页版证明了 KS 便宜到能在浏览器里逐音算——但代价是**每音预渲染 5 s 定长 buffer**，
+所以它是"和弦演奏器 + MIDI 播放器"，不是能跟手弹任意输入的合成器。
+
+**已知没验证的**：只在 Node 里核过 MIDI 解析（99 音）与音高（82/220/440/880 Hz 准确）、
+20 个 8 秒音的渲染耗时约 0.1 s；**真机浏览器上的触屏划弦、iOS 静音开关、后台 AudioContext 挂起都没实测**。
+另外和 Python 版一样不处理弯音（`pitchwheel` 丢弃），力度靠 `vel` 滑杆。
 
 ## 接入"音频 → MIDI → 渲染"流程
 - 音频转 MIDI 可用 Spotify 开源的 Basic Pitch（`pip install basic-pitch`，输入单件乐器录音效果最好，输出带力度和弯音）。

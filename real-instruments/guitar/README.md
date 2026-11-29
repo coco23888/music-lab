@@ -17,7 +17,9 @@ F:/Test/MusicResearch/
 │               ├── code/                synth_v2 / karplus_strong / midi_to_wav
 │               ├── analysis/            与原版录音对比、标定、复核（verify_reference.py）
 │               ├── inputs/              MIDI 谱 + 原视频（原版音源）
-│               └── audio/               原版录音（基准）+ 各版本渲染试听
+│               ├── audio/               原版录音（基准）+ 各版本渲染试听
+│               ├── web/                 网页版实时演奏器（单文件，选和弦点弦 / 播放 MIDI）
+│               └── docs/                调整步骤与对话记录（参数速查、已知局限）
 └── game-instruments/
     ├── _toolchain/                      游戏音频工具
     └── roco-handpan/                    手碟（独立仓库 rocom-handpan）
@@ -43,6 +45,10 @@ F:/Test/MusicResearch/
 > ✅ 2026-11-29 复算 + 复原：这条线**已独立复核**。当时发现 `audio/renyuwan_guitar.wav` 其实是 v1 渲染
 > （重渲染逐样本相关 +1.0000），原版录音一度失联；从原视频（`inputs/人鱼湾原视频.mp4`）重抽后，
 > 衰减目标与 EQ 曲线**逐项复现（EQ 22 个频带最大差 0.00 dB）**。复跑 `analysis/verify_reference.py` 可自查。
+
+**实时演奏已通**：`experiments/physical-modeling/web/guitar_synth.html`（单文件，双击即开）在浏览器里跑同一套
+Karplus-Strong，选和弦后点/划琴弦现场出声，也能载入 MIDI 播放。它证明 KS 便宜到能逐音实时算；
+但音色链是网页上另凑的近似，不等于 v2 的 EQ 标定，触屏与 iOS 也尚未真机实测。
 
 ## 吉他研究的分层（建议按这个顺序推）
 
