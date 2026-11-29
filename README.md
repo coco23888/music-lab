@@ -43,6 +43,29 @@ F:/Test/MusicResearch/
   由 `TRANSCRIBE_HOME` 指向。权重是 gated（CC BY-NC 4.0），本来就不能跟代码一起分发。
 - 不跟踪：`*.zip`、`__pycache__`、`audio/` 下的**生成** wav——只留 `renyuwan_orig.wav`（从原视频抽的录音，不可再生；原视频本身在 `inputs/人鱼湾原视频.mp4`）。
 
+## 许可
+
+本项目自己的代码、文档与合成结果采用 **AGPL-3.0**（GNU Affero General Public License v3.0，全文见 `LICENSE`）。
+
+为什么选它，而不是 MIT / Apache / GPL：
+
+- **传染性**：改过的版本再分发，必须同样以 AGPL 公开源码，不能闭源拿走。
+- **覆盖网络使用**：GPL 只管"分发二进制"，把网页版挂到服务器上跑、只给链接，GPL 是管不住的；
+  AGPL 第 13 条明确要求**通过网络提供服务时也要提供源码**。本仓的 `web/guitar_synth.html`
+  正是这种形态，所以这一条是必须的。
+- 比 GPL 更严的只有 SSPL 一类"非 OSI 认证"的协议，会造成"开源"名不副实，不采用。
+
+### 不在许可范围的东西
+
+| 内容 | 权利状态 |
+|---|---|
+| `game-instruments/_toolchain/_tools/vgmstream-win64/` | 第三方，**ISC 许可**（含 ffmpeg 派生的 `av*.dll`，LGPL 2.1+）。原文见该目录 `COPYING`，仍按各自许可分发，不被 AGPL 覆盖 |
+| 游戏原始素材（洛克王国 PAK/Wwise bank/解出的音乐） | 版权归原权利人，仅作研究用途，**不随本许可授权** |
+| 第三方数据集（GuitarSet、Mores 等） | 各自许可（CC BY 4.0 / CC BY-NC 4.0 等），不在本仓内或按原许可使用 |
+| 转录模型权重（`F:/Test/tools/transcribe/`） | gated，CC BY-NC 4.0，本就不入库 |
+
+要引用或再分发时：代码部分按 AGPL-3.0 走，素材部分请自行确认原权利人许可。
+
 ## 待办
 
 - [ ] `quickbms/音乐/`（乐谱数据集流水线：`scan_all_music_events.py`、`build_music_dataset.py`）是否也收编
