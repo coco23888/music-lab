@@ -7,10 +7,10 @@
 ```
 F:/Test/MusicResearch/
 ├── real-instruments/          真实乐器（声学/演奏/录音）
-│   └── guitar/                notes.md + references/ + experiments/
+│   └── guitar/                notes.md + references/ + experiments/physical-modeling/
 └── game-instruments/          游戏内乐器（带解包导出链路）
     ├── _toolchain/            音频素材工具：bnk → 事件/分组 → wem → wav/mp3
-    └── roco-handpan/          洛克王国：世界 手碟，独立仓库 rocom-handpan
+    └── roco-handpan/          洛克王国：世界 手碟（独立仓库，待并入）
 ```
 
 新增乐器：`real-instruments/<name>/` 或 `game-instruments/<game>-<instrument>/`，各自带 `README.md` 说明研究问题，不要共用一层放散文件。
@@ -30,13 +30,25 @@ F:/Test/MusicResearch/
 
 精灵叫声不属于这条线，仍留在 `quickbms/精灵声音/` 与 `模型加载测试/exporter` 的 C# 版。
 
+## 仓库
+
+**本目录就是一个 git 仓库**（2026-11-29 建立，私有用，暂只在本机）。
+
+- 跟踪：`real-instruments/`（笔记 + 实验代码 + 原版录音）、`game-instruments/_toolchain/`、
+  各 `README.md`。合计 39 个文件 / 13.9 MB，其中 11 MB 是 vgmstream 二进制。
+- 不跟踪：`*.zip`（解压原件）、`__pycache__`、以及 `audio/` 下的**生成** wav——只保留
+  `renyuwan_guitar.wav`（从原视频抽的原版录音，不可再生）。
+- `game-instruments/roco-handpan/` 目前**排除在外**：它还是独立仓库 `rocom-handpan`，
+  历史 65 MB、本地工作区 2.5 GB（多数是 `lab/_weights` 的转录权重，本来就不跟踪）。
+  并入方式待定，见下面待办。
+
 ## 待办
 
+- [ ] **手碟并入总仓**：先定"要不要保留那 69 条提交历史"（保留 = `git read-tree --prefix` graft，
+      历史 +65 MB；不要 = 只把 275 KB 跟踪文件搬进来），再定 `rocom-handpan` 私库是归档还是继续双推
+- [ ] **手碟本地清场**（只影响磁盘，不影响进仓体积）：`lab/_weights` 1.6 G + `lab/muscriptor` 809 M
+      是转录后端，`var/jianpu` 55 M 是旧转换产物，`dist/` 19 M 是三个旧 APK——留哪些、挪哪些
 - [ ] `quickbms/音乐/`（乐谱数据集流水线：`scan_all_music_events.py`、`build_music_dataset.py`）是否也收编
-- [ ] 真实乐器线：先定吉他的取向（声学物理 vs DSP/合成）
-
-## 待办
-
-- [ ] 决定 `quickbms/音乐/` 是收编还是冻结（手碟 `tools/bank_groups.py` 还在 `sys.path` 引用它）
+- [ ] 吉他合成器的参数用 GuitarSet 做独立验证（现在只在《人鱼湾》一首曲子上拟合过）
 - [ ] 修手碟里 5 处 `parents[1]` 硬依赖（迁移后已失效）
 - [ ] 真实乐器线：先定吉他的取向（声学物理 vs DSP/合成）
