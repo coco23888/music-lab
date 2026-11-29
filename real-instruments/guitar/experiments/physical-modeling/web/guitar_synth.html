@@ -66,6 +66,17 @@ label{font-size:13px;color:var(--mut)}
 details.tip{font-size:13px;color:var(--mut);margin:6px 0 0}
 details.tip summary{cursor:pointer;list-style:none;padding:4px 10px;border:1px solid var(--ln);border-radius:999px;display:inline-block}
 details.tip ul{margin:8px 0 0;padding:10px 12px 10px 28px;background:var(--bg);border:1px solid var(--ln);border-radius:12px;color:var(--fg)}
+details.adv{margin:0 0 12px;background:var(--card);border:1px solid var(--ln);border-radius:14px}
+details.adv>summary{cursor:pointer;list-style:none;padding:11px 13px;font-size:14px;font-weight:600;color:var(--mut);display:flex;align-items:center;justify-content:space-between}
+details.adv>summary::-webkit-details-marker{display:none}
+details.adv>summary::after{content:"▾";font-size:12px;transition:transform .2s}
+details.adv[open]>summary::after{transform:rotate(180deg)}
+details.adv .in{padding:0 13px 13px;display:flex;flex-direction:column;gap:12px}
+details.adv .in>label{display:flex;align-items:center;gap:10px;min-height:34px;color:var(--fg)}
+details.adv .in>label.sl{color:var(--mut)}
+details.adv .in>label.sl input[type=range]{flex:1;width:auto}
+details.adv input[type=checkbox]{width:18px;height:18px;flex:none;accent-color:var(--acc)}
+details.adv .note{margin:0}
 #trackBox{display:none;margin-top:10px;padding-top:8px;border-top:1px solid var(--ln)}
 #trackBox.show{display:block}
 .tr{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:6px 0;border-bottom:1px solid var(--ln)}
@@ -84,25 +95,32 @@ details.tip ul{margin:8px 0 0;padding:10px 12px 10px 28px;background:var(--bg);b
 <li>MIDI 不含弦和品：「可弹」按手移动最小估指法；「双声部」「旋律」只留最高/最低。</li>
 <li>变调夹选「自动」会按整首曲子挑一个固定值，不会中途切换。</li>
 <li>鼓通道在三档之间选：拍击琴身 / 去掉 / 当拨弦。拍击音量拉到 0 即关闭。</li>
-<li>没声音请查手机静音开关与音量。音色是近似匹配。</li></ul></details>
+<li>载入 MIDI 后可按轨道勾选；鼓轨默认拍击琴身。播放时按六根弦实时拨响，同时起音会从低到高稍微错开。</li>
+<li>「可弹」先把半秒内起音的音拿去套和弦图：套上就按整型摆手指、名字就是这张图；套不上才逐音分配，这时不显示和弦名。和弦名是手型，变调夹 1 时「Em」听起来是 Fm。</li>
+<li>没声音请查手机静音开关与音量。音色是近似匹配，不等于真实吉他。</li></ul></details>
 <section><h2>① 选和弦（决定每根弦按哪个品）</h2><div class="chips" id="chords"></div>
 <div class="chips" id="extra"></div>
-<div class="row"><label>调 <select id="keySel"></select></label><label>变调夹 <select id="capo"></select></label><label>力度 <input type="range" id="vel" min="25" max="127" value="90"></label></div>
+<div class="row"><label>调 <select id="keySel"></select></label><label>变调夹 <select id="capo"></select></label></div>
 <div id="cs"></div>
 <div id="board"></div>
 <div class="lg"><span><i></i>按品</span><span><i class="o"></i>空弦</span><span><i class="b"></i>变调夹</span><span>亮行=正在拨的弦</span></div>
 <div id="now"></div>
 <div class="row"><button id="dn" title="从低音弦到高音弦">↓ 扫弦</button><button id="up">↑ 扫弦</button></div>
-<div class="row pads"><button data-k="kick" title="拍琴箱，低沉（Z）">咚</button><button data-k="knock" title="拍面板（X）">啪</button><button data-k="chk" title="闷弦（C）">嗒</button><label>拍击 <input type="range" id="pv" min="0" max="100" value="35"></label></div>
+<div class="row pads"><button data-k="kick" title="拍琴箱，低沉（Z）">咚</button><button data-k="knock" title="拍面板（X）">啪</button><button data-k="chk" title="闷弦（C）">嗒</button></div>
 <div id="bodyHit"><span>琴身</span><span class="bd-msg" id="bodyMsg"></span></div></section>
 <section><h2>② 播放 MIDI</h2>
 <div class="row"><button id="demo">载入示例《人鱼湾》</button><label class="fb">选择 MIDI 文件<input type="file" id="file" accept=".mid,.midi,audio/midi"></label></div>
 <div class="fn" id="fn">未选择 MIDI</div>
 <div id="trackBox"><div id="tracks"></div></div>
 <div class="row"><div class="seg" id="mode"><button data-m="all">原样</button><button data-m="play" class="on">可弹</button><button data-m="duet">双声部</button><button data-m="mel">旋律</button></div></div>
-<div class="row"><button id="play">▶ 播放</button><button id="stop">■ 停止</button><span id="st">尚未载入</span></div>
-<p class="note">载入后可按轨道勾选；鼓轨默认拍击琴身。播放时按六根弦实时拨响，指板上点亮弦和品位；同时起音会从低到高稍微错开。</p></section>
-<p class="note">听不到声音？请检查手机静音开关和音量。音色是近似匹配，不等于真实吉他。</p>
+<div class="row"><button id="play">▶ 播放</button><button id="stop">■ 停止</button><span id="st">尚未载入</span></div></section>
+<details class="adv" id="adv"><summary>③ 高级选项</summary><div class="in">
+<label class="sl">拨弦力度 <input type="range" id="vel" min="25" max="127" value="90"><b id="velv">90</b></label>
+<label class="sl">拍击音量 <input type="range" id="pv" min="0" max="100" value="35"><b id="pvv">35</b></label>
+<label><input type="checkbox" id="oct" checked>和弦音允许降八度</label>
+<label><input type="checkbox" id="shp" checked>用和弦图型摆手指</label>
+<p class="note">降八度只作用于「可弹」里套上和弦图的那些音：为了不把手按到 6–8 品，允许把和弦音挪低一个八度（音区会变）。关掉后保住 MIDI 原始音高，指板可能落在高把位。关掉「和弦图型」就退回逐音分配，这时不显示和弦名。</p>
+</div></details>
 </main>
 <script>
 const OPEN=[40,45,50,55,59,64],TH=[3.6,3.1,2.5,1.9,1.5,1.2];
@@ -284,6 +302,8 @@ function pad(k){
 
 /* ---- 界面 ---- */
 let curKey="C";
+/* 高级选项（播放/指法相关） */
+let allowOct=true,useShapeGrip=true;
 function setChord(k,btn){
   chord=k;
   document.querySelectorAll("#chords button,#extra button").forEach(c=>c.className=c===btn?"on":"");
@@ -517,12 +537,12 @@ function matchShape(pitches,capo,prevMax){
         const midi=OPEN[s]+capo+f+t;
         (byPC[midi%12]=byPC[midi%12]||[]).push({s,f:f+t,pitch:midi});
       }
-      const used={},pos=[];let ok=true,oct=0;
+      const used={},pos=[];let ok=true,oct=0;const lim=allowOct?12:0;   /* 关掉"降八度"就只认原始音高 */
       for(const m of want){
         let pick=null,bd=1e9;
         for(const c of (byPC[m%12]||[])){
           if(used[c.s])continue;
-          const d=Math.abs(c.pitch-m);if(d<=12&&d<bd){bd=d;pick=c}   /* 最多允许差一个八度 */
+          const d=Math.abs(c.pitch-m);if(d<=lim&&d<bd){bd=d;pick=c}
         }
         if(!pick){ok=false;break}
         used[pick.s]=1;oct+=bd/12;pos.push({s:pick.s,f:pick.f,midi:m,pitch:pick.pitch});
@@ -543,7 +563,7 @@ function matchShape(pitches,capo,prevMax){
 /* 指法：先试整张和弦图（手按整型、只拨其中几根），套不上才退回逐音搜索。
    grips = 每个时刻"手按在哪"，播放时圆点和和弦名都从这里来，两者不会再打架。 */
 function assignFingerings(plucks,capo,fold,useShapes){
-  if(useShapes==null)useShapes=true;
+  if(useShapes==null)useShapes=useShapeGrip;
   const place=new Array(plucks.length).fill(null),grips=[];
   let skipped=0,folded=0,spanSum=0,fretSum=0,overSum=0,prevMax=0,lastGrip=null,cur=null;
   const prevF=[null,null,null,null,null,null];
@@ -677,7 +697,7 @@ function recalc(){
   const {plucks,slaps}=currentLists();
   const th=thinMode(plucks,mode),fold=mode!=="all";
   planCapo=capoSel<0?chooseCapo(th,fold):capoSel;
-  const fing=assignFingerings(th,planCapo,fold);
+  const fing=assignFingerings(th,planCapo,fold,useShapeGrip);
   songCs=gripsToChords(fing.grips);
   drawBoard();
   $("st").textContent=loadStatus(th,slaps,planCapo,fold,fing);
@@ -772,7 +792,7 @@ function playMidi(){
   const capo=capoSel<0?chooseCapo(th,fold):capoSel;
   planCapo=capo;manCapo=capoSel<0?0:capoSel;     /* 手按和弦时用 planCapo，见 curCapo() */
   const off=strumOff(th);
-  const fing=assignFingerings(th,capo,fold);
+  const fing=assignFingerings(th,capo,fold,useShapeGrip);
   const evs=[];
   th.forEach((n,k)=>evs.push({kind:"pluck",s:n.s+off[k],n,p:fing.place[k]}));
   slaps.forEach(n=>evs.push({kind:"slap",s:n.s,n}));
@@ -854,7 +874,19 @@ $("demo").onclick=()=>{try{const b=atob(MIDI_B64),u=new Uint8Array(b.length);for
 $("file").onchange=async e=>{const f=e.target.files[0];if(!f)return;try{setSong(parseMidi(await f.arrayBuffer()),f.name)}catch(err){$("st").textContent="载入失败："+err.message}};
 $("stop").onclick=()=>{stopMidi();if(midiDoc)$("st").textContent="已停止"};
 $("play").onclick=playMidi;
-$("pv").oninput=()=>{};
+/* 高级选项：滑块只改数值显示，开关改完要重算指法 */
+$("pv").oninput=()=>{$("pvv").textContent=$("pv").value};
+$("vel").oninput=()=>{$("velv").textContent=$("vel").value};
+$("oct").onchange=e=>{
+  allowOct=e.target.checked;
+  if(playing){$("st").textContent="改动将于下次播放生效";return}
+  if(midiDoc)recalc();else drawBoard();
+};
+$("shp").onchange=e=>{
+  useShapeGrip=e.target.checked;
+  if(playing){$("st").textContent="改动将于下次播放生效";return}
+  if(midiDoc)recalc();
+};
 
 drawBoard();
 
