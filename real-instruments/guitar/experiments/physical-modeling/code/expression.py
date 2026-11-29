@@ -92,13 +92,21 @@ class Expression:
         semis = self.curve(start + t, f0, dur, key=int(round(start * 1000)) * 128 + int(round(f0)))
         if not np.any(semis):
             return y
-        r = 2.0 ** (semis / 12.0)                 # 每个输出样本消耗多少个原样本
-        tau = np.cumsum(r)                        # 相位累积：这是"不重复采样"的关键
-        tau += headroom
-        m = tau < n - 3
-        out = np.zeros(n)
-        out[m] = _catmull(y, tau[m])
-        return out
+        return time_vary(y, semis, fs, headroom)
+
+
+def time_vary(y, semis, fs=44100, headroom=0.5):
+    """按逐样本的半音曲线变速。semis 与 y 等长。滑音、弯音、揉弦都走这里。"""
+    n = len(y)
+    semis = np.asarray(semis)
+    if not np.any(semis):
+        return y.copy()                       # 没有变化就别插值，少 0.5 样本的相位偏移
+    r = 2.0 ** (semis / 12.0)     # 每个输出样本消耗多少个原样本
+    tau = np.cumsum(r) + headroom             # 相位累积：这是"不重复采样"的关键
+    m = tau < n - 3
+    out = np.zeros(n)
+    out[m] = _catmull(y, tau[m])
+    return out
 
 
 def _catmull(y, x):

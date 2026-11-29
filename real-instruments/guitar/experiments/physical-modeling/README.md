@@ -11,6 +11,8 @@
 - `code/midi_to_wav.py`     MIDI → wav 渲染（和弦错开 12ms、音符后淡出 0.7s、两个简易箱体共振 100/215Hz）
   用法：`python midi_to_wav.py ../inputs/人鱼湾吉他谱.mid out.wav [--speed 1.0]`
 - `code/fingering.py`       **指法适配**：音域折返 + 弦/品分配 + 不可弹和弦压薄，让钢琴谱能当吉他谱弹（见「任意 MIDI」一节）
+- `code/articulation.py`   **技巧推测**：连音(hammer/pull)、滑音(slide)；泛音无法从 MIDI 识别（见 `docs/演奏可行性与技巧.md`）
+  用法：`python synth_v2.py 输入.mid out.wav --artic`（会自动启用指法适配）
 - `code/expression.py`      **弯音与揉弦**：读 `pitchwheel` + 自动生成揉弦，在已渲染的单音上变速重采样
   用法：`python synth_v2.py 输入.mid out.wav --expr [--vib-cents 15 --vib-rate 5.5]`（原理见 `docs/弯音与揉弦.md`）
 - `analysis/`               与原版录音对比的分析脚本：`decay_compare.py`(衰减对比) `calibrate_decay.py`(标定衰减参数) `calibrate_eq.py`(音色匹配EQ) `estimate_velocity.py`(从录音估计力度) `verify_reference.py`(参考音频三查)
@@ -19,6 +21,7 @@
 - `web/guitar_synth.html`   **网页版演奏器（单文件，双击即用）**：Web Audio 里跑同一套 KS，选和弦点/划琴弦、加载 MIDI
 - `docs/调整步骤与对话记录.md` 这条线是怎么一步步调出来的、参数速查表、已知局限（原始对话整理稿）
 - `docs/弯音与揉弦.md`      为什么 pitchwheel 在原架构里无处安放、三条实现路线对比、已实现版的验证数据、可变延迟线骨架
+- `docs/演奏可行性与技巧.md` "能发声"与"人弹得出来"的区别：手指数、换把时间、同弦冲突、变调夹、技巧推测的边界
 - `references.md`           论文与资料来源
 
 依赖：`pip install numpy scipy mido`（分析脚本另需 librosa 可选）。
@@ -233,6 +236,16 @@ py -3.13 synth_v2.py 你的.mid out.wav --eq eq_profile_renyuwan.json
 | **音域折返** | 超出 E2–B5（40–83）的音按八度折回 | 6 弦 × 19 品的物理上限；**不夹音域**会合成出"不存在的音" |
 | **弦/品分配** | 每个和弦求一组 (弦, 品)，最小化把位跨度、偏好空弦、避免同弦冲突 | 一只手按得到 ≈ 5 品跨度 |
 | **压薄** | 超过 6 音或跨度压不下来时，先丢中间声部里力度最小的 | 保住最低音（贝斯）与最高音（旋律） |
+
+光"跨度 ≤ 5 品"还不够，另外三条**物理上做不到就重罚**的约束（2026-11-29 补）：
+
+| 约束 | 判据 | 校准依据 |
+|---|---|---|
+| **手指数** | 不同品位 ≤ 4（空弦不占手指，同品多弦可一指横按） | 拇指托琴颈，只有四指按弦 |
+| **换把时间** | 0.06 s + 每品 0.012 s；不够就重罚并计入 `rushed` | 120 BPM 的 16 分是 125 ms，职业手可在此时值内换 3–5 品 |
+| **同弦冲突** | 同弦前后音重叠 > 30 ms 需闷弦 | 现在只统计、未处理 |
+
+`adapt(notes, capo=N)` 支持变调夹——《人鱼湾》谱面写的就是 **Capo fret 3**。
 
 **与手碟那套（`autofit.py` / `fit.js`）的关键区别**：手碟要"挑调 + 折进 9 个键"，
 因为九音无半音；**吉他 6 弦 × 20 品覆盖全部半音，不需要挑调、不需要折叠**。

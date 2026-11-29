@@ -14,8 +14,13 @@ import numpy as np
 import mido
 from scipy.signal import lfilter, iirpeak, freqz
 from scipy.io import wavfile
+from expression import time_vary
 
 FS = 44100
+
+# 连音（hammer-on / pull-off）：没有拨片或指甲的锐利音头，实测比拨弦低 6~9 dB
+ART_HAMMER_VEL = 0.38
+ART_HAMMER_DARK = 0.22
 
 # 箱体两主模态 (Hz, Q, 相对 60–1200 Hz 中位的凸起 dB)
 # 来自 Mores 65 把吉他实测冲激响应（CC BY 4.0），见 analysis/mores_body_modes.py
@@ -157,7 +162,7 @@ def finger_tweak(st, fr):
 
 def render(notes, rate0=5.5, alpha=0.3, release=10.0, max_ring=8.0,
            strum=True, step2=0.025, step3=0.030, restrike_fade=0.04, body_on=True, eq=None,
-           body_modes=BODY_MODES, fingers=None, expr=None):
+           body_modes=BODY_MODES, fingers=None, expr=None, artic=None):
     """notes: [(起始, 时值, 音高, 力度)]，fingers: 与 notes 同序的 (弦, 品, 跨度) 或 None。"""
     notes = sorted(notes)
     if fingers is not None and len(fingers) != len(notes):
@@ -185,7 +190,20 @@ def render(notes, rate0=5.5, alpha=0.3, release=10.0, max_ring=8.0,
             st, fr, _span = fingers[k]
             scale, dark = finger_tweak(st, fr)
             rate *= scale
+        art = artic[k] if artic is not None else None
+        if art is not None:
+            if art["kind"] in ("hammer", "pull"):
+                vel *= ART_HAMMER_VEL              # 不是拨出来的，音头软
+                dark += ART_HAMMER_DARK
+            elif art["kind"] == "slide":
+                vel *= 0.6
+                dark += 0.12
         y = pluck(f0, L, rate_db=rate, vel=vel, seed=n * 7 + int(s * 100), dark=dark)
+        if art is not None and art["kind"] == "slide" and art["ref"]:
+            tt = np.arange(len(y)) / FS
+            delta = 12 * np.log2(hz(art["ref"]) / f0)          # 起点音高相对目标的半音差
+            glide = max(art["glide"], 0.02)
+            y = time_vary(y, delta * np.clip(1 - tt / glide, 0, 1), FS)
         if expr is not None:
             y = expr.apply(y, s, d, f0, FS)      # 弯音/揉弦：渲染后再变速
         t = np.arange(len(y)) / FS
@@ -224,6 +242,8 @@ if __name__ == "__main__":
                     help="折返 + 弦/品分配 + 不可弹和弦压薄，并按弦/品微调音色")
     ap.add_argument("--expr", action="store_true",
                     help="读 pitchwheel 弯音，并给长音自动加揉弦")
+    ap.add_argument("--artic", action="store_true",
+                    help="推测并渲染连音/滑音（自动启用 --fingering；MIDI 无此信息，属猜测）")
     ap.add_argument("--vib-cents", type=float, default=15.0, help="揉弦幅度(音分)")
     ap.add_argument("--vib-rate", type=float, default=5.5, help="揉弦频率(Hz)")
     a = ap.parse_args()
@@ -233,14 +253,15 @@ if __name__ == "__main__":
     eq = json.load(open(a.eq)) if a.eq else None
     notes = read_notes(a.midi_in, a.speed)
 
-    fingers = None
-    if a.fingering:
+    fingers, out = None, None
+    if a.fingering or a.artic:
         out, rep = FG.adapt(notes, fold=True)
         out.sort(key=lambda x: (x[0], x[1], x[2], x[3]))   # 必须与 sorted(notes) 同键，否则手指对不上
         notes = [(s, d, n, v) for s, d, n, v, *_ in out]
         fingers = [(st, fr, sp) for *_, st, fr, sp, _ok in out]
         print(f"指法：{rep['groups']} 个和弦组，可弹 {rep['playable']}，"
-              f"折返 {rep['folded']} 个音，压薄丢掉 {rep['dropped']} 个")
+              f"折返 {rep['folded']} 个音，压薄丢掉 {rep['dropped']} 个"
+              + (f"，换把来不及 {rep['rushed']} 组" if rep["rushed"] else ""))
     elif a.fold:
         folded = 0
         new = []
@@ -250,6 +271,13 @@ if __name__ == "__main__":
             new.append((s, d, n2, v))
         notes = new
         print(f"音域折返：{folded} 个音")
+
+    artic = None
+    if a.artic:
+        import articulation as AR
+        artic, astat = AR.detect(out)
+        print(f"技巧推测：连音 {astat['hammer']} 个、滑音 {astat['slide']} 个"
+              f"（共 {astat['total']} 音；MIDI 不含此信息，是按弦品与时间反推的）")
 
     expr = None
     if a.expr:
@@ -262,6 +290,6 @@ if __name__ == "__main__":
     audio = render(notes, a.rate0, a.alpha, a.release,
                    strum=not a.no_strum, step2=a.strum2, step3=a.strum3, eq=eq,
                    body_modes=body_modes, body_on=a.body != "off", fingers=fingers,
-                   expr=expr)
+                   expr=expr, artic=artic)
     wavfile.write(a.wav_out, FS, (audio * 32767).astype(np.int16))
     print(f"→ {a.wav_out} ({len(audio) / FS:.1f} 秒)")
