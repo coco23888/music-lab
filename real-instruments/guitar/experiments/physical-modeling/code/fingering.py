@@ -283,6 +283,8 @@ def main():
     notes, t = [], 0.0
     for msg in mido.MidiFile(a.midi_in):
         t += msg.time
+        if msg.type in ("note_on", "note_off") and msg.channel == 9:
+            continue                      # 第 10 通道是鼓位，不是音高（否则鼓会被当作超出音域的音）
         if msg.type == "note_on" and msg.velocity > 0:
             notes.append((t, 0.0, msg.note, msg.velocity))
         elif msg.type in ("note_off", "note_on") and notes:

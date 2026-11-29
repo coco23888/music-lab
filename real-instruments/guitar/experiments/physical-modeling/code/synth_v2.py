@@ -106,6 +106,26 @@ def channel_summary(path):
     return d
 
 
+def dedupe_notes(notes, tol=0.008):
+    """同一时刻(<tol)同一音高的重复音合并成一个(取最长时值、最大力度)。
+    合奏 MIDI 里吉他/贝斯/人声常同时弹同一个音；重复音用同一个随机种子渲染，会完全同相相加，
+    振幅翻倍甚至三倍，听起来就是破音。"""
+    out = []
+    for s_, d, n, v in sorted(notes):
+        hit = False
+        for i in range(len(out) - 1, -1, -1):
+            if s_ - out[i][0] > tol:
+                break
+            if out[i][2] == n:
+                o = out[i]
+                out[i] = (o[0], max(o[1], d), n, max(o[3], v))
+                hit = True
+                break
+        if not hit:
+            out.append((s_, d, n, v))
+    return out
+
+
 def strum_offsets(notes, step2=0.025, step3=0.030, tol=0.008):
     """同时起音(<tol)的音按音高从低到高错开。返回与 notes 同序的偏移(秒)。"""
     order = sorted(range(len(notes)), key=lambda i: (notes[i][0], notes[i][2]))
@@ -275,6 +295,8 @@ if __name__ == "__main__":
     ap.add_argument("--drums", choices=("skip", "slap", "pluck"), default="skip",
                     help="鼓通道怎么处理：skip=不渲染(默认)，slap=渲染成拍击琴箱，pluck=当音高拨弦(旧行为，会产生大量杂音)")
     ap.add_argument("--channels", help="只渲染这些 MIDI 通道(0 起，逗号分隔)，如 0,2 = 吉他+人声")
+    ap.add_argument("--no-dedupe", action="store_true", help="不合并同时刻同音高的重复音（旧行为）")
+    ap.add_argument("--perc-gain", type=float, default=0.5, help="拍击音量(--drums slap 时)；与视频对比显示默认值可能偏大")
     ap.add_argument("--capo", type=int, default=0, help="变调夹品位（全曲固定），影响指法分配")
     ap.add_argument("--fold", action="store_true", help="把超出吉他音域的音按八度折回")
     ap.add_argument("--fingering", action="store_true",
@@ -292,6 +314,11 @@ if __name__ == "__main__":
     eq = json.load(open(a.eq)) if a.eq else None
     chans = {int(x) for x in a.channels.split(",")} if a.channels else None
     notes = read_notes(a.midi_in, a.speed, chans, drums=(a.drums == "pluck"))
+    if not a.no_dedupe:
+        n0 = len(notes)
+        notes = dedupe_notes(notes)
+        if len(notes) != n0:
+            print(f"合并同时刻同音高的重复音：{n0 - len(notes)} 个")
     drum_events = read_drums(a.midi_in, a.speed) if a.drums == "slap" else None
     cs = channel_summary(a.midi_in)
     if len(cs) > 1:
@@ -303,6 +330,17 @@ if __name__ == "__main__":
     if a.fingering or a.artic:
         out, rep = FG.adapt(notes, fold=True, capo=a.capo)
         out.sort(key=lambda x: (x[0], x[1], x[2], x[3]))   # 必须与 sorted(notes) 同键，否则手指对不上
+        if not a.no_dedupe:                                # 折返可能让两个音落到同一音高
+            seen, keep_ = set(), []
+            for x in out:
+                key = (round(x[0], 3), x[2])
+                if key in seen:
+                    continue
+                seen.add(key)
+                keep_.append(x)
+            if len(keep_) != len(out):
+                print(f"折返后又出现 {len(out) - len(keep_)} 个同时刻同音高重复，已合并")
+            out = keep_
         notes = [(s, d, n, v) for s, d, n, v, *_ in out]
         fingers = [(st, fr, sp) for *_, st, fr, sp, _ok in out]
         print(f"指法：{rep['groups']} 个和弦组，可弹 {rep['playable']}，"
@@ -315,7 +353,7 @@ if __name__ == "__main__":
             n2, sh = FG.fold_range(n)
             folded += 1 if sh else 0
             new.append((s, d, n2, v))
-        notes = new
+        notes = new if a.no_dedupe else dedupe_notes(new)
         print(f"音域折返：{folded} 个音")
 
     artic = None
@@ -336,6 +374,6 @@ if __name__ == "__main__":
     audio = render(notes, a.rate0, a.alpha, a.release,
                    strum=not a.no_strum, step2=a.strum2, step3=a.strum3, eq=eq,
                    body_modes=body_modes, body_on=a.body != "off", fingers=fingers,
-                   expr=expr, artic=artic, drum_events=drum_events)
+                   expr=expr, artic=artic, drum_events=drum_events, perc_gain=a.perc_gain)
     wavfile.write(a.wav_out, FS, (audio * 32767).astype(np.int16))
     print(f"→ {a.wav_out} ({len(audio) / FS:.1f} 秒)")
