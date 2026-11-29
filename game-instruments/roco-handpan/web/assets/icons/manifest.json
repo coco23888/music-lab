@@ -1,0 +1,266 @@
+{
+ "source": "MainUIStatic.atlas",
+ "icons": {
+  "num1.png": {
+   "kind": "number",
+   "note": 1,
+   "size": [
+    128,
+    128
+   ],
+   "atlas_uv": {
+    "x": 1251,
+    "y": 561,
+    "w": 100,
+    "h": 100
+   }
+  },
+  "num2.png": {
+   "kind": "number",
+   "note": 2,
+   "size": [
+    128,
+    128
+   ],
+   "atlas_uv": {
+    "x": 1119,
+    "y": 597,
+    "w": 100,
+    "h": 100
+   }
+  },
+  "num3.png": {
+   "kind": "number",
+   "note": 3,
+   "size": [
+    128,
+    128
+   ],
+   "atlas_uv": {
+    "x": 1013,
+    "y": 633,
+    "w": 100,
+    "h": 100
+   }
+  },
+  "num4.png": {
+   "kind": "number",
+   "note": 4,
+   "size": [
+    128,
+    128
+   ],
+   "atlas_uv": {
+    "x": 757,
+    "y": 621,
+    "w": 100,
+    "h": 100
+   }
+  },
+  "num5.png": {
+   "kind": "number",
+   "note": 5,
+   "size": [
+    128,
+    128
+   ],
+   "atlas_uv": {
+    "x": 652,
+    "y": 656,
+    "w": 100,
+    "h": 100
+   }
+  },
+  "num6.png": {
+   "kind": "number",
+   "note": 6,
+   "size": [
+    128,
+    128
+   ],
+   "atlas_uv": {
+    "x": 858,
+    "y": 707,
+    "w": 100,
+    "h": 100
+   }
+  },
+  "num7.png": {
+   "kind": "number",
+   "note": 7,
+   "size": [
+    128,
+    128
+   ],
+   "atlas_uv": {
+    "x": 753,
+    "y": 722,
+    "w": 100,
+    "h": 100
+   }
+  },
+  "wave.png": {
+   "kind": "wave",
+   "size": [
+    192,
+    192
+   ],
+   "atlas_uv": {
+    "x": 1526,
+    "y": 275,
+    "w": 153,
+    "h": 141
+   }
+  },
+  "wave_h190.png": {
+   "kind": "wave_tint",
+   "midi": 45,
+   "hue": 190,
+   "size": [
+    192,
+    192
+   ]
+  },
+  "wave_h251.png": {
+   "kind": "wave_tint",
+   "midi": 52,
+   "hue": 251,
+   "size": [
+    192,
+    192
+   ]
+  },
+  "wave_h259.png": {
+   "kind": "wave_tint",
+   "midi": 53,
+   "hue": 259,
+   "size": [
+    192,
+    192
+   ]
+  },
+  "wave_h277.png": {
+   "kind": "wave_tint",
+   "midi": 55,
+   "hue": 277,
+   "size": [
+    192,
+    192
+   ]
+  },
+  "wave_h294.png": {
+   "kind": "wave_tint",
+   "midi": 57,
+   "hue": 294,
+   "size": [
+    192,
+    192
+   ]
+  },
+  "wave_h312.png": {
+   "kind": "wave_tint",
+   "midi": 59,
+   "hue": 312,
+   "size": [
+    192,
+    192
+   ]
+  },
+  "wave_h320.png": {
+   "kind": "wave_tint",
+   "midi": 60,
+   "hue": 320,
+   "size": [
+    192,
+    192
+   ]
+  },
+  "wave_h338.png": {
+   "kind": "wave_tint",
+   "midi": 62,
+   "hue": 338,
+   "size": [
+    192,
+    192
+   ]
+  },
+  "wave_h355.png": {
+   "kind": "wave_tint",
+   "midi": 64,
+   "hue": 355,
+   "size": [
+    192,
+    192
+   ]
+  },
+  "disk.png": {
+   "kind": "ring",
+   "size": [
+    128,
+    128
+   ],
+   "atlas_uv": {
+    "x": 0,
+    "y": 829,
+    "w": 113,
+    "h": 115
+   }
+  },
+  "wave_h214.png": {
+   "kind": "wave_tint",
+   "hue": 214,
+   "size": [
+    192,
+    192
+   ]
+  },
+  "wave_h89.png": {
+   "kind": "wave_tint",
+   "hue": 89,
+   "size": [
+    192,
+    192
+   ]
+  },
+  "wave_h321.png": {
+   "kind": "wave_tint",
+   "hue": 321,
+   "size": [
+    192,
+    192
+   ]
+  },
+  "wave_h33.png": {
+   "kind": "wave_tint",
+   "hue": 33,
+   "size": [
+    192,
+    192
+   ]
+  },
+  "wave_h23.png": {
+   "kind": "wave_tint",
+   "hue": 23,
+   "size": [
+    192,
+    192
+   ]
+  },
+  "wave_h141.png": {
+   "kind": "wave_tint",
+   "hue": 141,
+   "size": [
+    192,
+    192
+   ]
+  },
+  "wave_h279.png": {
+   "kind": "wave_tint",
+   "hue": 279,
+   "size": [
+    192,
+    192
+   ]
+  }
+ }
+}

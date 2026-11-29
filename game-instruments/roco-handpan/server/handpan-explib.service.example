@@ -1,0 +1,21 @@
+# systemd 示例：非 root 专用用户运行，data 目录只读
+# sudo useradd --system --home /srv/handpan --shell /usr/sbin/nologin handpan
+[Unit]
+Description=handpan web + experimental library (read-only)
+After=network.target
+
+[Service]
+User=handpan
+Group=handpan
+WorkingDirectory=/srv/handpan/app
+ExecStart=/usr/bin/python3 /srv/handpan/app/server/explib_server.py --data /srv/handpan/data --host 127.0.0.1 --port 8777
+Restart=on-failure
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+ReadOnlyPaths=/srv/handpan
+PrivateTmp=true
+MemoryMax=512M
+
+[Install]
+WantedBy=multi-user.target

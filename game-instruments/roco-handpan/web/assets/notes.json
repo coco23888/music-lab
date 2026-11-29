@@ -1,0 +1,143 @@
+{
+ "generated": "2026-11-05",
+ "source": "Interactive_Toy_Instrument.bnk",
+ "count": 9,
+ "variants": 36,
+ "notes": [
+  {
+   "midi": 45,
+   "name": "A2",
+   "key": "B",
+   "role": "ding",
+   "seconds": 4.39,
+   "ring": 0,
+   "angle": 0,
+   "files": [
+    "audio/m45_0.mp3",
+    "audio/m45_1.mp3",
+    "audio/m45_2.mp3",
+    "audio/m45_3.mp3"
+   ]
+  },
+  {
+   "midi": 52,
+   "name": "E3",
+   "key": "F",
+   "role": "field",
+   "seconds": 3.97,
+   "ring": 2,
+   "angle": -90,
+   "files": [
+    "audio/m52_0.mp3",
+    "audio/m52_1.mp3",
+    "audio/m52_2.mp3",
+    "audio/m52_3.mp3"
+   ]
+  },
+  {
+   "midi": 53,
+   "name": "F3",
+   "key": "G",
+   "role": "field",
+   "seconds": 4.02,
+   "ring": 2,
+   "angle": -18,
+   "files": [
+    "audio/m53_0.mp3",
+    "audio/m53_1.mp3",
+    "audio/m53_2.mp3",
+    "audio/m53_3.mp3"
+   ]
+  },
+  {
+   "midi": 55,
+   "name": "G3",
+   "key": "H",
+   "role": "field",
+   "seconds": 3.97,
+   "ring": 2,
+   "angle": 54,
+   "files": [
+    "audio/m55_0.mp3",
+    "audio/m55_1.mp3",
+    "audio/m55_2.mp3",
+    "audio/m55_3.mp3"
+   ]
+  },
+  {
+   "midi": 57,
+   "name": "A3",
+   "key": "J",
+   "role": "field",
+   "seconds": 3.94,
+   "ring": 2,
+   "angle": 126,
+   "files": [
+    "audio/m57_0.mp3",
+    "audio/m57_1.mp3",
+    "audio/m57_2.mp3",
+    "audio/m57_3.mp3"
+   ]
+  },
+  {
+   "midi": 59,
+   "name": "B3",
+   "key": "K",
+   "role": "field",
+   "seconds": 3.99,
+   "ring": 2,
+   "angle": 198,
+   "files": [
+    "audio/m59_0.mp3",
+    "audio/m59_1.mp3",
+    "audio/m59_2.mp3",
+    "audio/m59_3.mp3"
+   ]
+  },
+  {
+   "midi": 60,
+   "name": "C4",
+   "key": "T",
+   "role": "field",
+   "seconds": 4.01,
+   "ring": 1,
+   "angle": -30,
+   "files": [
+    "audio/m60_0.mp3",
+    "audio/m60_1.mp3",
+    "audio/m60_2.mp3",
+    "audio/m60_3.mp3"
+   ]
+  },
+  {
+   "midi": 62,
+   "name": "D4",
+   "key": "Y",
+   "role": "field",
+   "seconds": 4.01,
+   "ring": 1,
+   "angle": 90,
+   "files": [
+    "audio/m62_0.mp3",
+    "audio/m62_1.mp3",
+    "audio/m62_2.mp3",
+    "audio/m62_3.mp3"
+   ]
+  },
+  {
+   "midi": 64,
+   "name": "E4",
+   "key": "U",
+   "role": "field",
+   "seconds": 4.02,
+   "ring": 1,
+   "angle": 210,
+   "files": [
+    "audio/m64_0.mp3",
+    "audio/m64_1.mp3",
+    "audio/m64_2.mp3",
+    "audio/m64_3.mp3"
+   ]
+  }
+ ]
+}

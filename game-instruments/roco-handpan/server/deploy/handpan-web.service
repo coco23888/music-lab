@@ -1,0 +1,19 @@
+[Unit]
+Description=Handpan Web + Experimental Library (port 17276, HTTP Basic)
+After=network.target
+
+[Service]
+Type=simple
+User=ubuntu
+WorkingDirectory=/var/www/handpan
+EnvironmentFile=/etc/handpan-auth.env
+ExecStart=/usr/bin/python3 /var/www/handpan/server/serve_auth.py --data /var/www/handpan/data --host 0.0.0.0 --port 17276
+Restart=on-failure
+RestartSec=3
+NoNewPrivileges=true
+PrivateTmp=true
+StandardOutput=append:/var/log/handpan-web.log
+StandardError=append:/var/log/handpan-web.log
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,158 @@
+{
+ "note": "精简入口：只上这几首（2026-11-09 起仓库不再带 1019 首全量）。要恢复完整曲库，从 git 历史取回 tools/build_song_index.py 与曲库源，重生成 songs/index.json 后删掉本文件。",
+ "songs": [
+  {
+   "id": "canon-tk",
+   "title": "卡农 · 转录 A：transkun",
+   "up": "钢琴专用 · 固定 120 BPM",
+   "au": "dylanf 演奏",
+   "tags": [
+    "转录",
+    "对照"
+   ],
+   "done": 1,
+   "tag": "转录",
+   "notes": 1653,
+   "chords": 177,
+   "sec": 298,
+   "bpm": 120,
+   "fit": "auto"
+  },
+  {
+   "id": "canon-ms",
+   "title": "卡农 · 转录 B：muscriptor",
+   "up": "多乐器 · 实测 60.4 BPM",
+   "au": "dylanf 演奏",
+   "tags": [
+    "转录",
+    "对照"
+   ],
+   "done": 1,
+   "tag": "转录",
+   "notes": 1681,
+   "chords": 481,
+   "sec": 301,
+   "bpm": 60.4,
+   "fit": "auto"
+  },
+  {
+   "id": "canon-c",
+   "title": "卡农 · 转录 C：新导入",
+   "up": "dylanf 原文件 · 标准 MIDI",
+   "au": "dylanf 演奏",
+   "tags": [
+    "转录",
+    "对照"
+   ],
+   "done": 1,
+   "tag": "转录",
+   "notes": 1613,
+   "chords": 489,
+   "sec": 299,
+   "bpm": 60.4,
+   "fit": "auto"
+  },
+  {
+   "id": "chengnan-tk",
+   "title": "城南花已开 · 转录 A：transkun",
+   "up": "钢琴专用 · 固定 120 BPM",
+   "au": "三亩地",
+   "tags": [
+    "转录",
+    "对照"
+   ],
+   "done": 1,
+   "tag": "转录",
+   "notes": 981,
+   "chords": 74,
+   "sec": 268,
+   "bpm": 120,
+   "fit": "auto"
+  },
+  {
+   "id": "chengnan-web",
+   "title": "城南花已开 · 转录 C：网页版",
+   "up": "muscriptor.kyutai.org · 实测 118 BPM",
+   "au": "三亩地",
+   "tags": [
+    "转录",
+    "对照"
+   ],
+   "done": 1,
+   "tag": "转录",
+   "notes": 1303,
+   "chords": 334,
+   "sec": 267,
+   "bpm": 118,
+   "fit": "auto"
+  },
+  {
+   "id": "chengnan-medium",
+   "title": "城南花已开 · 转录 E：本地 medium + 钢琴（对齐网页版）",
+   "up": "本机 14 分 48 秒 · 只勾钢琴",
+   "au": "三亩地",
+   "tags": [
+    "转录",
+    "对照"
+   ],
+   "done": 1,
+   "tag": "转录",
+   "notes": 1305,
+   "chords": 288,
+   "sec": 270,
+   "bpm": 118,
+   "fit": "auto"
+  },
+  {
+   "id": "chengnan-local",
+   "title": "城南花已开 · 转录 D：本地 small + 钢琴",
+   "up": "本机 5 分 41 秒 · 只勾钢琴",
+   "au": "三亩地",
+   "tags": [
+    "转录",
+    "对照"
+   ],
+   "done": 1,
+   "tag": "转录",
+   "notes": 1405,
+   "chords": 351,
+   "sec": 276,
+   "bpm": 118,
+   "fit": "auto"
+  },
+  {
+   "id": "elise-tk",
+   "title": "致爱丽丝 · 转录 A：transkun",
+   "up": "钢琴专用 · 固定 120 BPM",
+   "au": "贝多芬",
+   "tags": [
+    "转录",
+    "对照"
+   ],
+   "done": 1,
+   "tag": "转录",
+   "notes": 1048,
+   "chords": 73,
+   "sec": 176,
+   "bpm": 120,
+   "fit": "auto"
+  },
+  {
+   "id": "elise-ms",
+   "title": "致爱丽丝 · 转录 B：muscriptor",
+   "up": "多乐器 · 实测 126 BPM",
+   "au": "贝多芬",
+   "tags": [
+    "转录",
+    "对照"
+   ],
+   "done": 1,
+   "tag": "转录",
+   "notes": 1046,
+   "chords": 174,
+   "sec": 177,
+   "bpm": 126,
+   "fit": "auto"
+  }
+ ]
+}

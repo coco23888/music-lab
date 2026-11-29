@@ -1,0 +1,46 @@
+# ---- 产物与临时目录（都能重生成，不入库）----
+out/
+_temp/
+back/
+web/tools/_shots/
+
+# Python 缓存
+__pycache__/
+*.pyc
+
+# ---- 构建与发布 ----
+dist/
+android/app/build/
+android/build/
+android/.gradle/
+android/local.properties
+*.apk
+*.aab
+
+# ---- 服务器私密文件（Basic 认证口令，别入库）----
+server/_private/
+
+# ---- 网页导入的 MIDI 留档（/api/scores 落盘在这里，属于运行数据）----
+var/
+
+# ---- 音频转录实验区 ----
+# lab/*.py 与 README 入库；模型权重、venv、测试音频几个 GB，不入库。
+# 权重清单与重建命令见 文档/05_音频转录.md。
+lab/*/.venv/
+lab/*/models/
+lab/*/hf-cache/
+lab/*/out/
+lab/*/*.mid
+lab/*/*.wav
+lab/_weights/
+lab/_audio/
+lab/out/
+
+# 实验曲库完整包（Release 资产解压到这里，仓库只带 web/experimental-samples/ 样例）
+web/experimental/
+
+# 编辑器与系统
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db

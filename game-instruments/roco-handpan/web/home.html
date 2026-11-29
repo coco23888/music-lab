@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#111b21">
+<title>手碟工作台 · 首页</title>
+<script>
+// 兼容之前收藏的 /#/play、/#/practice、/#/make 地址。
+if (/^#\/?(play|practice|make)(?:\?|$)/.test(location.hash)) {
+  location.replace('index.html' + location.search + location.hash);
+}
+</script>
+<style>
+:root{color-scheme:dark;font-family:system-ui,-apple-system,"Segoe UI",sans-serif;color:#edf4f2;background:#0c141b}*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 85% 0%,#233c3d 0,transparent 55%)}main{max-width:1050px;margin:auto;padding:36px 22px 65px}header{display:flex;align-items:center;gap:12px;color:#c0d5ce}.mark{display:grid;place-items:center;width:40px;height:40px;border-radius:50%;border:1px solid #649c8e;color:#9de6cd;font-size:25px}h1{font-size:clamp(32px,6vw,52px);line-height:1.2;margin:50px 0 18px;letter-spacing:-1px}p{line-height:1.8;color:#b1c2c6;margin:0}.intro{max-width:650px}.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px;margin:32px 0}.card{display:flex;flex-direction:column;gap:12px;background:#15222c;border:1px solid #30434c;border-radius:18px;padding:25px;color:inherit;text-decoration:none;min-height:210px;transition:background .15s,border-color .15s}.card:hover{background:#20323e;border-color:#7aa99b}.card:focus-visible,a:focus-visible,summary:focus-visible{outline:3px solid #a4e9d2;outline-offset:4px}.primary{background:#1c3934;border-color:#41685d}.tag{font-size:12px;letter-spacing:2px;color:#99beaf}.card h2{font-size:24px;margin:0}.card p{font-size:15px}.action{color:#ade5cf;margin-top:auto;font-size:14px;padding-top:7px}.wide{grid-column:1/-1;min-height:175px;background:#2b2b29;border-color:#5e5744}.wide .tag,.wide .action{color:#e6cd95}.note{border-left:3px solid #648e7e;padding:3px 0 3px 17px;font-size:14px}.note strong{color:#dceae4}details{margin-top:32px;border-top:1px solid #30434c;padding-top:20px}summary{cursor:pointer;min-height:44px;color:#c6d7d5}details a{display:inline-block;color:#add9d0;padding:10px 0}footer{margin-top:30px;color:#718e96;font-size:13px}@media(max-width:600px){main{padding:25px 18px 45px}h1{margin-top:35px}.grid{grid-template-columns:1fr;gap:14px}.card{min-height:190px;padding:22px}.wide{grid-column:auto}}
+</style>
+</head>
+<body><main>
+<header><span class="mark" aria-hidden="true">♪</span><span>手碟 · 九音</span></header>
+<h1>从一首歌，开始演奏。</h1>
+<p class="intro">选曲试听、跟谱练习、MIDI 制谱，都从这里进入。收藏这个首页，下次不用再找各个页面。</p>
+<nav class="grid" aria-label="工具入口">
+  <a class="card primary" href="index.html#/play"><span class="tag">PLAY</span><h2>演奏与曲库</h2><p>挑一首曲子直接播放，也可以敲击九个音位，听手碟原声。</p><span class="action">打开演奏台 →</span></a>
+  <a class="card" href="index.html#/make"><span class="tag">MAKE</span><h2>MIDI 制谱</h2><p>导入 MIDI、曲谱文本或已保存的工程，自动编配，局部修改并导出。</p><span class="action">开始制谱 →</span></a>
+  <a class="card" href="index.html#/play"><span class="tag">FOLLOW</span><h2>跟弹与循环</h2><p>不用再切页：跟弹、设 A / B 段循环、谱面视野都在演奏页播放栏下面，放慢速度直接跟着敲。</p><span class="action">去演奏页跟弹 →</span></a>
+  <a class="card" href="index.html#/make"><span class="tag">EDIT</span><h2>继续编辑工程</h2><p>把保存的 .handpan.json 工程导入制谱页，比较旋律和伴奏，试听后再采用。</p><span class="action">打开制谱工程 →</span></a>
+</nav>
+<p class="note"><strong>关于音频转 MIDI：</strong>MIDI 导入和编配可直接使用；上传 FLAC / MP3 转录需要服务端模型，本地部署方式见仓库 `文档/05_音频转录.md`。</p>
+<footer>手碟 WEB · 个人试听与制谱工作台</footer>
+</main></body></html>

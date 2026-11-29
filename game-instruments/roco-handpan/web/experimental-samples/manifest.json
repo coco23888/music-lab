@@ -1,0 +1,69 @@
+{
+ "format": "handpan-explib 1",
+ "algo": "autofit-2026-11-08b",
+ "fields": [
+  "id",
+  "title",
+  "by",
+  "lib",
+  "lic",
+  "url",
+  "shift",
+  "notes",
+  "sec",
+  "tier",
+  "m",
+  "modes",
+  "dup",
+  "genres"
+ ],
+ "modes": [
+  "duetc",
+  "duet",
+  "full",
+  "melody"
+ ],
+ "songs": 22,
+ "shards": [
+  {
+   "file": "pdmx-A-0000.json",
+   "lib": "pdmx",
+   "tier": "A",
+   "n": 8
+  },
+  {
+   "file": "pdmx-B-0000.json",
+   "lib": "pdmx",
+   "tier": "B",
+   "n": 3
+  },
+  {
+   "file": "pdmx-C-0000.json",
+   "lib": "pdmx",
+   "tier": "C",
+   "n": 3
+  },
+  {
+   "file": "giant-A-0000.json",
+   "lib": "giant",
+   "tier": "A",
+   "n": 2
+  },
+  {
+   "file": "giant-B-0000.json",
+   "lib": "giant",
+   "tier": "B",
+   "n": 3
+  },
+  {
+   "file": "giant-C-0000.json",
+   "lib": "giant",
+   "tier": "C",
+   "n": 3
+  }
+ ],
+ "genre_index": "genre_index.json",
+ "sample": "样例：可对比 两音+轮廓 / 两音旧 DP / 原样 / 只留最高音；分类为中文；未经试听",
+ "tiers": "同完整包（文档/32）",
+ "genres": "同完整包：PDMX 分类显示为中文主类"
+}

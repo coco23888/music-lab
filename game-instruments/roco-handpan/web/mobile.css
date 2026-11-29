@@ -1,0 +1,66 @@
+/* Phone layout: document scrolling, proportional instrument and explicit control rows. */
+@media (max-width: 720px) {
+  /* 底部固定的 tab 栏已经取消（只剩演奏 / 制谱两页，改回顶栏），
+     不再需要给 body 预留 88px，整页因此能一屏装下 */
+  .topbar { padding: max(10px, env(safe-area-inset-top)) 14px 10px; gap: 8px; }
+  .brand { gap: 8px; flex: 1; }
+  .brand-logo { width: 58px; height: 44px; }
+  .brand-text { display: block; }
+  .brand-text h1 { display: block; margin: 0; font-size: 15px; letter-spacing: .06em; color: #e9eef6; }
+  .brand-text #page-desc { display: block; margin: 4px 0 0; font-size: 10px; line-height: 1.4; color: #91a4b8; white-space: normal; }
+  .tools { flex: none; gap: 6px; flex-wrap: nowrap; }
+  .tools .btn { min-height: 40px; padding: 0 11px; font-size: 12px; }
+  .tools .btn-icon { width: 40px; height: 40px; padding: 0; }
+  .page-head { margin-top: 10px; padding: 0 16px; }
+  .page-head h1 { font-size: 17px; }
+  .page-desc { margin-top: 4px; font-size: 12px; }
+
+  /* Keep a real aspect ratio instead of competing viewport width/height constraints. */
+  .stage {
+    height: auto; min-height: 0; padding: 10px 12px 14px;
+  }
+  .pan-wrap, :root[data-layout="stage"] .pan-wrap {
+    width: 100%; max-width: 540px; height: auto; max-height: none; aspect-ratio: 636 / 452;
+  }
+  :root[data-layout="ring"] .pan-wrap { max-width: 340px; aspect-ratio: 1; }
+  svg#pan { width: 100%; height: 100%; }
+
+  .deck { width: calc(100% - 24px); margin: 0 12px; padding: 14px 12px 12px; border-radius: 18px; }
+  .deck-bar { display: grid; grid-template-columns: 42px 34px minmax(48px, 1fr) auto; gap: 10px 7px; }
+  .ply-btn, .ply-btn-sm { width: 34px; height: 34px; min-height: 34px; padding: 0; border-radius: 50%; }
+  #ply-play { width: 42px; height: 42px; background: #6fc7b6; color: #082c26; }
+  #ply-play svg { width: 19px; height: 19px; }
+  #ply-time { display: block; grid-column: 4; grid-row: 1; justify-self: end; font-size: 10px; color: #abb9c9; }
+  #ply-track { grid-column: 3; grid-row: 1; width: 100%; min-width: 0; height: 6px; margin: 0; border-radius: 8px; }
+  #ply-track::before { content: ''; position: absolute; inset: -10px 0; }
+  .deck-fields { display: grid; grid-column: 1 / -1; grid-template-columns: minmax(0, .8fr) minmax(0, 1.3fr) minmax(0, 1fr); gap: 8px; }
+  .deck-fields .field { display: grid; grid-template-rows: auto 34px; min-width: 0; margin: 0; gap: 4px; }
+  .deck-fields .field-label { flex: none; font-size: 11px; color: #9caec0; }
+  .deck-fields select { width: 100%; min-width: 0; max-width: 100%; height: 34px; min-height: 34px; font-size: 12px; border-radius: 10px; }
+  .deck-fields .field-vol { grid-column: 3; }
+  .field-vol input[type="range"] { flex: 1; width: 100%; min-width: 0; height: 32px; margin: 0; }
+  .deck-meta { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: start; gap: 5px 8px; margin: 12px 0 10px; font-size: 11px; line-height: 1.55; }
+  .deck-title { font-size: 13px; font-weight: 650; color: #e6eef6; overflow-wrap: anywhere; }
+  .deck-info { grid-column: 1 / -1; }
+  .deck-info summary { font-size: 11px; color: #9caec0; padding: 4px 0; cursor: pointer; }
+  .deck-info:not([open]) { grid-column: 2; grid-row: 1; }
+  .deck-info .deck-stats, .deck-info .deck-warn { display: block; margin-top: 4px; }
+  .deck-info .deck-warn:not(.is-on) { display: none; }
+  .deck-follow, .ab-info { grid-column: 1 / -1; }
+  .deck-stats { color: #91a4b8; }
+  .deck-warn { font-size: 11px; }
+  .deck-sheet, html[data-route="make"] .deck-sheet { height: 234px; border-radius: 11px; }
+  .page-panel { margin-top: 12px; padding: 0 12px 16px; gap: 12px; }
+  .quick { grid-template-columns: 1fr 1fr; gap: 8px; }
+  .quick .btn { min-width: 0; min-height: 46px; padding: 8px; font-size: 12px; white-space: normal; }
+  .adv > summary { align-items: center; flex-wrap: wrap; font-size: 13px; padding: 12px; }
+  .adv > summary small { font-size: 11px; }
+  .hint { padding: 8px 18px 16px; font-size: 11px; line-height: 1.7; letter-spacing: .02em; }
+  .routes { gap: 8px; padding: 7px 12px calc(7px + env(safe-area-inset-bottom)); }
+  .route-link { min-height: 48px; border-radius: 12px; font-size: 11px; }
+}
+
+/* A swipe can start anywhere on the instrument or progress control, not just cards.
+   The browser sends pointercancel when a vertical scroll wins over a held note. */
+.pan-wrap { touch-action: pan-y pinch-zoom; }
+.ply-track { touch-action: pan-y; }

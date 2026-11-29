@@ -1,0 +1,518 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-layout="stage">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#070a0f">
+<meta name="color-scheme" content="dark">
+<link rel="icon" type="image/png" href="assets/brand/favicon.png?v=495b7632">
+<link rel="apple-touch-icon" href="assets/brand/apple-touch-icon.png?v=6e76269c">
+<title>手碟 · 九音</title>
+<script>
+  /* 路由脚本在页尾才运行：先按 hash 定好当前页，CSS 据此隐藏别页区块，避免首屏所有控件闪现。
+     演奏与练习已经合并成一页（跟弹、A/B、视野就在播放栏下面），
+     旧的 /#/practice 收藏地址一律落到 play，不让它变成空白页。 */
+  (function () {
+    var m = /^#\/?([a-z]+)/.exec(location.hash || '');
+    var r = m && /^(play|practice|make)$/.test(m[1]) ? m[1] : 'play';
+    if (r === 'practice') r = 'play';
+    document.documentElement.setAttribute('data-route', r);
+  })();
+</script>
+<link rel="stylesheet" href="style.css?v=b62e7df1">
+<link rel="stylesheet" href="shell.css?v=d299bdb8">
+<link rel="stylesheet" href="mobile.css?v=0f874212">
+</head>
+<body>
+<a class="skip" href="#page-title">跳到本页内容</a>
+<div class="aura" aria-hidden="true"></div>
+
+<header class="topbar">
+  <!-- 顶部不再放 LOGO 和标题文字：品牌交给播放栏里那层半透明水印，
+       这里只留一行控件，窄屏从 94px 降到 44px。h1 保留给读屏与跳转锚点。 -->
+  <h1 id="page-title" class="sr-only" tabindex="-1">演奏</h1>
+  <nav class="routes" aria-label="页面">
+    <a class="route-link" id="nav-play" href="#/play" data-route="play"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 5l12 7-12 7z"/></svg><span>演奏</span></a>
+    <a class="route-link" id="nav-make" href="#/make" data-route="make"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h10l4 4v12H5z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M8 12h8M8 16h5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><span>制谱</span></a>
+  </nav>
+  <div class="tools">
+    <a class="btn btn-icon btn-home" href="home.html" title="返回工作台首页" aria-label="返回工作台首页">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11l8-7 8 7" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><path d="M6.5 10.5V19h11v-8.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    </a>
+    <button id="btn-lib" class="btn btn-lib" type="button" title="曲库：搜索用户分享的曲谱">
+      <span class="btn-ico" aria-hidden="true">♪</span><span class="btn-txt">曲库</span>
+    </button>
+    <button id="btn-sound" class="btn btn-icon btn-sound" type="button" aria-pressed="true" aria-label="声音：开（点击静音）" title="静音 / 取消静音">
+      <svg viewBox="0 0 24 24" class="ico-on" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9H4z"/><path d="M16.5 8.5a5 5 0 0 1 0 7" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><path d="M19 6a8.5 8.5 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+      <svg viewBox="0 0 24 24" class="ico-off" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9H4z"/><path d="M16 9.5l5 5M21 9.5l-5 5" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></svg>
+      <span class="btn-txt">声音</span>
+    </button>
+  </div>
+</header>
+
+<main class="stage" id="stage" data-pages="play">
+  <div class="pan-wrap" id="pan-wrap">
+    <svg id="pan" viewBox="72 0 636 452" role="application" aria-label="手碟三排，九个音位">
+      <defs>
+        <radialGradient id="dish" cx="34%" cy="26%" r="86%">
+          <stop offset="0%"   stop-color="#5a6673"/>
+          <stop offset="22%"  stop-color="#3c4552"/>
+          <stop offset="52%"  stop-color="#252c36"/>
+          <stop offset="80%"  stop-color="#171c24"/>
+          <stop offset="100%" stop-color="#0b0e13"/>
+        </radialGradient>
+
+        <radialGradient id="dishSheen" cx="31%" cy="21%" r="58%">
+          <stop offset="0%"   stop-color="#ffffff" stop-opacity=".16"/>
+          <stop offset="55%"  stop-color="#ffffff" stop-opacity=".03"/>
+          <stop offset="100%" stop-color="#ffffff" stop-opacity="0"/>
+        </radialGradient>
+
+        <radialGradient id="padFace" cx="50%" cy="36%" r="64%">
+          <stop offset="0%"   stop-color="#ffffff" stop-opacity=".14"/>
+          <stop offset="48%"  stop-color="#ffffff" stop-opacity=".035"/>
+          <stop offset="82%"  stop-color="#000000" stop-opacity=".26"/>
+          <stop offset="100%" stop-color="#000000" stop-opacity=".5"/>
+        </radialGradient>
+
+        <radialGradient id="dingFace" cx="46%" cy="34%" r="66%">
+          <stop offset="0%"   stop-color="#8d97a6" stop-opacity=".55"/>
+          <stop offset="40%"  stop-color="#5c6675" stop-opacity=".28"/>
+          <stop offset="78%"  stop-color="#000000" stop-opacity=".34"/>
+          <stop offset="100%" stop-color="#000000" stop-opacity=".62"/>
+        </radialGradient>
+
+        <linearGradient id="rimGrad" x1="0.1" y1="0" x2="0.85" y2="1">
+          <stop offset="0%"   stop-color="#c3d0e0" stop-opacity=".55"/>
+          <stop offset="30%"  stop-color="#6d7a8a" stop-opacity=".22"/>
+          <stop offset="65%"  stop-color="#000000" stop-opacity=".38"/>
+          <stop offset="100%" stop-color="#000000" stop-opacity=".72"/>
+        </linearGradient>
+
+        <filter id="drop" x="-25%" y="-25%" width="150%" height="160%">
+          <feDropShadow dx="0" dy="28" stdDeviation="30" flood-color="#000000" flood-opacity=".62"/>
+        </filter>
+
+        <filter id="grain" x="0" y="0" width="100%" height="100%">
+          <feTurbulence type="fractalNoise" baseFrequency="1.6" numOctaves="2" seed="9" result="n"/>
+          <feColorMatrix in="n" type="saturate" values="0" result="g"/>
+          <feComponentTransfer in="g" result="g2">
+            <feFuncA type="linear" slope=".3"/>
+          </feComponentTransfer>
+        </filter>
+
+        <clipPath id="dishClip"><circle cx="400" cy="400" r="366"/></clipPath>
+      </defs>
+
+      <!-- 盘体：切到「游戏三排」时整组隐藏 -->
+      <g id="dish-body">
+      <g filter="url(#drop)">
+        <circle cx="400" cy="400" r="366" fill="url(#dish)"/>
+      </g>
+      <circle cx="400" cy="400" r="366" fill="url(#dishSheen)"/>
+
+      <!-- 锤打纹（JS 生成同心细环） -->
+      <g id="hammer" clip-path="url(#dishClip)"></g>
+
+      <circle cx="400" cy="400" r="366" fill="#fff" filter="url(#grain)" opacity=".34" clip-path="url(#dishClip)"/>
+
+      <!-- 盘沿倒角 -->
+      <circle cx="400" cy="400" r="363" fill="none" stroke="url(#rimGrad)" stroke-width="7"/>
+      <circle cx="400" cy="400" r="356" fill="none" stroke="#000" stroke-opacity=".4" stroke-width="3"/>
+      <circle cx="400" cy="400" r="366" fill="none" stroke="#000" stroke-opacity=".7" stroke-width="2"/>
+      </g>
+
+      <!-- 音位节点，由 JS 注入 -->
+      <g id="pads"></g>
+
+      <!-- 波纹特效层 -->
+      <g id="fx" clip-path="url(#dishClip)"></g>
+    </svg>
+  </div>
+
+</main>
+
+<!-- 共享播放器：三个页面共用同一个，切页不重建、不停播 -->
+<section class="deck" id="deck" aria-label="播放器与谱面">
+  <div class="deck-bar">
+    <button id="ply-play" class="ply-btn" type="button" aria-label="播放">
+      <svg class="ico-play" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 4.8l11.5 7.2L8 19.2z"/></svg>
+      <svg class="ico-pause" viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="4.8" width="3.6" height="14.4" rx="1.2"/><rect x="13.4" y="4.8" width="3.6" height="14.4" rx="1.2"/></svg>
+    </button>
+    <button id="ply-stop" class="ply-btn ply-btn-sm" type="button" aria-label="停止">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="7.2" y="7.2" width="9.6" height="9.6" rx="1.8"/></svg>
+    </button>
+    <div class="ply-track" id="ply-track" role="slider" tabindex="0"
+         aria-label="播放进度" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+      <i id="ply-fill"></i>
+    </div>
+    <span class="ply-time" id="ply-time">0:00 / 0:00</span>
+    <div class="deck-fields">
+      <label class="field field-inline" title="只放慢节奏，音高不变">
+        <span class="field-label">速度</span>
+        <select id="ply-speed">
+          <option value="0.5">0.5×</option>
+          <option value="0.75">0.75×</option>
+          <option value="1" selected>1×</option>
+          <option value="1.25">1.25×</option>
+          <option value="1.5">1.5×</option>
+          <option value="2">2×</option>
+        </select>
+      </label>
+      <label class="field field-inline" title="编配方式：智能/更清晰会减音；「同刻最多 2 键」只限制同时按几个键，不减少敲击次数">
+        <span class="field-label">编配</span>
+        <select id="ply-fit" data-fit>
+          <option value="auto">智能编配</option>
+          <option value="clear">更清晰（旋律优先）</option>
+          <option value="rich">更丰富（增加伴奏）</option>
+          <option value="full" selected>原样折叠（不减音）</option>
+          <option value="duet">同刻最多 2 键</option>
+          <option value="melody">每组只留最高音</option>
+        </select>
+      </label>
+      <label class="field field-inline field-vol">
+        <span class="field-label">音量</span>
+        <input id="ply-volume" type="range" min="0" max="100" step="5" value="80">
+      </label>
+    </div>
+  </div>
+
+  <div class="deck-meta">
+    <span class="deck-title" id="deck-title">小星星（带和声）</span>
+    <details class="deck-info">
+      <summary>曲谱信息</summary>
+      <span class="deck-stats" id="deck-stats"></span>
+      <span class="deck-warn" id="deck-warn"></span>
+    </details>
+    <span class="deck-follow" id="deck-follow" hidden></span>
+    <span class="ab-info" id="ab-info" role="status"></span>
+  </div>
+
+  <div class="deck-sheet">
+    <canvas id="sheet" aria-label="滚动谱面"></canvas>
+  </div>
+</section>
+
+<!-- ===== 演奏页（已并入练习） =====
+     跟弹、A/B 段循环、谱面视野原来是独立的一页，来回切页只是换个高度；
+     现在压在播放栏正下方一条，边放边调，不用离开盘面。 -->
+<section class="page-panel" data-pages="play" aria-labelledby="page-title">
+  <div class="hp-line" role="group" aria-label="跟弹与循环">
+    <button id="btn-follow" class="btn" type="button" aria-pressed="false" title="到点的音不再自动响，等你敲；只判对错，不打分">
+      <span class="btn-ico" aria-hidden="true">&#9678;</span><span class="btn-txt">跟弹</span>
+    </button>
+    <span class="sep" aria-hidden="true"></span>
+    <button id="ab-a" class="btn" type="button" aria-pressed="false" title="设起点 A（快捷键 [）">设 A</button>
+    <button id="ab-b" class="btn" type="button" aria-pressed="false" title="设终点 B（快捷键 ]）">设 B</button>
+    <button id="ab-clear" class="btn" type="button" title="取消循环（快捷键 \）">取消循环</button>
+    <label class="field field-inline" title="谱面显示多少秒，越小越放大">
+      <span class="field-label">视野</span>
+      <select id="ply-zoom">
+        <option value="3">3 秒</option>
+        <option value="5" selected>5 秒</option>
+        <option value="8">8 秒</option>
+        <option value="12">12 秒</option>
+      </select>
+    </label>
+  </div>
+  <div class="quick">
+    <button class="btn btn-wide" type="button" data-open-lib>
+      <span class="btn-ico" aria-hidden="true">♪</span><span class="btn-txt">选曲（曲库）</span>
+    </button>
+    <a class="btn btn-wide" href="#/make"><span class="btn-ico" aria-hidden="true">⤒</span><span class="btn-txt">音频 / MIDI 一键制谱</span></a>
+  </div>
+  <details class="adv" id="adv-display">
+    <summary>显示设置<small>排列方式、音位标记</small></summary>
+    <div class="adv-body">
+      <button id="btn-layout" class="btn" type="button" aria-pressed="true">
+        <span class="btn-ico" id="layout-ico" aria-hidden="true">&#9636;</span><span class="btn-txt">排列：<span id="layout-txt">排列</span></span>
+      </button>
+      <button id="btn-labels" class="btn" type="button" aria-pressed="false">
+        <span class="btn-ico" id="label-ico" aria-hidden="true">&#9312;</span><span class="btn-txt">标记：<span id="label-txt">简谱</span></span>
+      </button>
+    </div>
+  </details>
+  <details class="adv" id="adv-keys">
+    <summary>键盘快捷键<small>电脑端</small></summary>
+    <div class="adv-body">
+      <p class="card-p">← → 逐音寻位（Shift ±5 秒）· Home / End 开头 / 结尾 · [ ] 设 A / B · \ 取消循环 · 空格 播放 / 暂停 · T Y U F G H J K B 敲九个音。输入框和下拉框里不触发。</p>
+    </div>
+  </details>
+  <p class="hint" id="hint">轻点盘面 · 可多指同时按出和弦 · 键盘 <b>T Y U F G H J K B</b></p>
+</section>
+
+<!-- ===== 制谱页：导入 → 转换 → 检查 → 导出 ===== -->
+<section class="page-panel make" data-pages="make" aria-labelledby="page-title">
+  <p class="card-p make-scope">选择音频或 MIDI，自动整理为手碟演奏版。想改某一段时，对照试听后再采用；原稿始终保留。</p>
+  <ol class="steps">
+    <li class="card step" id="step-import">
+      <h2 class="card-h"><span class="step-n">1</span>导入</h2>
+      <div class="io-inline" id="io-panel" data-inline="1">
+        <button id="io-file" class="btn btn-wide btn-main" type="button">选择音频 / MIDI / 制谱工程</button>
+        <div class="jp-panel" id="jp-lib">
+          <label class="field">
+            <span class="field-label">没有文件？从中文简谱曲库搜一首<span class="jp-count" id="jp-count"></span></span>
+            <input id="jp-q" class="lib-q" type="search" placeholder="搜歌名：青花瓷 / 稻香 / 孤勇者" autocomplete="off" enterkeyhint="search">
+          </label>
+          <div class="jp-chips" id="jp-chips"></div>
+          <div id="jp-hits" class="jp-hits" role="listbox" aria-label="简谱搜索结果"></div>
+          <p id="jp-msg" class="card-p" role="status">曲库加载中…</p>
+          <details class="adv adv-flat">
+            <summary>或者自己贴一段简谱<small>`1 1 5 5 | 6 6 5 -`</small></summary>
+            <div class="adv-body">
+              <label class="field">
+                <span class="field-label">`,` 低八度、`'` 高八度、`-` 延长一拍、`0` 休止、`|` 小节线</span>
+                <textarea id="jp-text" class="io-area" rows="3" spellcheck="false"
+                  placeholder="1 1 5 5 | 6 6 5 - | 4 4 3 3 | 2 2 1 -"></textarea>
+              </label>
+              <div class="btn-row">
+                <button id="jp-load" class="btn" type="button">载入这段简谱</button>
+              </div>
+            </div>
+          </details>
+        </div>
+        <details class="adv"><summary>只想转录某个声部？<small>默认自动，无需选择</small></summary>
+          <div class="adv-body">
+            <label class="field"><span class="field-label">音频中要识别的声部（选择文件前设置）</span>
+              <select id="transcribe-target">
+                <option value="auto">自动识别（不推荐）</option>
+                <option value="acoustic_piano" selected>原声钢琴</option>
+              </select>
+            </label>
+            <p class="card-p">35 种乐器全表见工具箱「转录声部对照」；常用的是原声钢琴、色彩打击乐、竖琴、人声。选择音频里实际存在的声部；纯钢琴请勿选人声。这会限制识别类别，不是更换播放音色，也不是人声分离。</p>
+          </div>
+        </details>
+        <p id="transcribe-status" class="card-p" role="status">MIDI 在浏览器内转换；音频需要服务端转录，完成后自动编配。</p>
+        <label class="io-check"><input id="tidy-on" type="checkbox" checked>
+          <span>导入时整理：对齐 1/16 拍、去掉低于 A2 的音（转录谱抖动大、左手常写到 C2/G2，勾上更整齐）</span>
+        </label>
+        <label class="field" id="part-field" hidden>
+          <span class="field-label">声部：多轨 MIDI 只取其中一条（默认自动挑最像旋律的）</span>
+          <select id="part-select"></select>
+          <span class="field-note" id="part-hint"></span>
+        </label>
+        <button id="transcribe-cancel" class="btn" type="button" hidden>取消音频转换</button>
+        <p class="card-p">电脑上也可以直接把文件拖进页面；手上只有曲谱文本时，粘到下面也行：</p>
+        <label class="field">
+          <span class="field-label">粘贴曲谱文本（ROCOBOX-HP2 串、旧的 ROCOM-HP1 串，或 handpan-score 2 文本）</span>
+          <textarea id="io-text" class="io-area" rows="4" spellcheck="false" autocomplete="off"
+            placeholder="例如：&#10;0.000  A3   1.00  1.00&#10;0.500  E4   0.90  1.00"></textarea>
+        </label>
+        <div class="btn-row">
+          <button id="io-load" class="btn" type="button">载入这段文本</button>
+          <span id="io-msg" class="io-msg" role="status"></span>
+        </div>
+      </div>
+      <input id="file-input" type="file" accept=".mid,.midi,.json,.wav,.mp3,.flac,.ogg,.m4a,.aac,audio/*,application/json" hidden>
+    </li>
+
+    <li class="card step" id="step-convert">
+      <h2 class="card-h"><span class="step-n">2</span>自动编配与局部微调</h2>
+      <p class="card-p">默认保留连贯旋律，补少量伴奏。先直接试听；某段太杂时，圈定它再比较修改前后。</p>
+      <label class="field">
+        <span class="field-label">演奏版本（切换不需要重新转录）</span>
+        <select id="ply-fit-make" data-fit>
+          <option value="auto">智能编配</option>
+          <option value="clear">更清晰（旋律优先）</option>
+          <option value="rich">更丰富（增加伴奏）</option>
+          <option value="full" selected>原样折叠（不减音）</option>
+          <option value="duet">同刻最多 2 键</option>
+          <option value="melody">每组只留最高音</option>
+        </select>
+      </label>
+      <p id="edit-status" class="card-p" role="status">导入文件后即可调整。</p>
+      <label class="field"><span class="field-label">快速定位</span><select id="edit-suggestions"><option value="">选择伴奏较密的片段</option></select></label>
+      <div class="btn-row">
+        <button id="edit-here" class="btn" type="button">选当前位置后 8 秒</button>
+        <label class="field">起点（秒）<input id="edit-a" type="number" min="0" step="0.1" value="0"></label>
+        <label class="field">终点（秒）<input id="edit-b" type="number" min="0" step="0.1" value="8"></label>
+        <button id="edit-loop" class="btn" type="button">循环试听本段</button>
+        <button id="edit-unloop" class="btn" type="button">取消循环</button>
+      </div>
+      <div class="btn-row">
+        <button id="edit-clear" class="btn" type="button">本段减少伴奏</button>
+        <button id="edit-rich" class="btn" type="button">本段增加伴奏</button>
+        <button id="edit-original" class="btn" type="button">本段恢复全部音符</button>
+      </div>
+      <div class="btn-row" role="group" aria-label="整曲批处理">
+        <label class="field field-inline"><span class="field-label">连击窗口</span>
+          <select id="edit-dedupe-ms">
+            <option value="150" selected>150ms</option>
+            <option value="250">250ms</option>
+            <option value="350">350ms（慎用）</option>
+          </select>
+        </label>
+        <label class="field field-inline"><span class="field-label">处理方式</span>
+          <select id="edit-dedupe-mode">
+            <option value="thin" selected>隔开留下</option>
+            <option value="first">只留一下</option>
+          </select>
+        </label>
+        <button id="edit-dedupe" class="btn" type="button" disabled>一键处理同键连击</button>
+        <button id="edit-reset" class="btn" type="button" disabled>还原逐音编辑</button>
+      </div>
+      <p class="card-p dedupe-note" id="dedupe-note" role="status">导入后这里会显示能屏蔽多少个音。</p>
+      <p class="card-p">连击处理是<b>整曲</b>动作，导入或转录完直接点就行，不用进编辑模式；点一下会先报数，再从那一处连击开始放，能立刻听到差别。不满意按「还原逐音编辑」。</p>
+      <div class="btn-row" role="group" aria-label="逐音编辑">
+        <button id="edit-mode" class="btn" type="button" aria-pressed="false">编辑谱面</button>
+        <button id="edit-mute" class="btn" type="button" disabled>屏蔽 / 恢复所选</button>
+      </div>
+      <p class="card-p" id="edit-hint" hidden>编辑中：点音块选中，再点一下（或按 Delete）屏蔽 / 恢复；左右拖动改时间、上下拖动换键位；Ctrl+Z 撤销。屏蔽只是不发声，原谱仍在，可一键还原。同键连击按「窗口」成一处：「隔开留下」把密度降到每窗口一下（八连击留 4 下），「只留一下」把整处合并成 1 下。</p>
+      <div class="btn-row" role="group" aria-label="修改前后对照">
+        <button id="edit-before" class="btn" type="button" disabled aria-pressed="false">试听修改前</button>
+        <button id="edit-after" class="btn" type="button" disabled aria-pressed="false">试听修改后</button>
+        <button id="edit-accept" class="btn btn-main" type="button" disabled>采用修改</button>
+        <button id="edit-discard" class="btn" type="button" disabled>放弃修改</button>
+        <button id="edit-undo" class="btn" type="button" disabled>撤销</button>
+        <button id="edit-redo" class="btn" type="button" disabled>重做</button>
+      </div>
+    </li>
+
+    <li class="card step" id="step-check">
+      <h2 class="card-h"><span class="step-n">3</span>检查</h2>
+      <p class="card-p">用上方播放器试听。诊断会逐音列出原音 → 九音键位的处理，点条目可定位到谱面；只有导入 MIDI 时才有源数据可对照。</p>
+      <button id="btn-diag" class="btn" type="button" aria-expanded="false" aria-controls="diag-panel">
+        <span class="btn-ico" aria-hidden="true">&#9881;</span><span class="btn-txt">展开转换诊断</span>
+      </button>
+      <section class="diag-panel" id="diag-panel" aria-label="转换诊断" hidden>
+        <label class="field">
+          <span class="field-label">筛选</span>
+          <select id="diag-filter">
+            <option value="target" selected>目标残留（会影响听感）</option>
+            <option value="rewrite">转换改写（有意处理）</option>
+            <option value="all">全部</option>
+            <option value="approx">变化音近似</option>
+            <option value="clash">同键冲突</option>
+            <option value="octave">八度改写</option>
+            <option value="thinned">简化删去</option>
+            <option value="merged">同刻合并</option>
+          </select>
+        </label>
+        <p class="diag-summary" id="diag-summary"></p>
+        <ul class="diag-list" id="diag-list" aria-label="诊断条目，点击定位到谱面"></ul>
+        <p class="diag-detail" id="diag-detail" aria-live="polite"></p>
+      </section>
+    </li>
+
+    <li class="card step" id="step-export">
+      <h2 class="card-h"><span class="step-n">4</span>导出<span id="io-cur" class="io-cur"></span></h2>
+      <details class="adv" id="adv-credit">
+        <summary>署名与许可<small>可留空，不会自动推断</small></summary>
+        <div class="adv-body">
+          <label class="field"><span class="field-label">制谱 / 作者</span>
+            <input id="io-author" class="io-input" type="text" maxlength="80" placeholder="可留空"></label>
+          <label class="field"><span class="field-label">许可说明</span>
+            <input id="io-license" class="io-input" type="text" maxlength="80" placeholder="可留空"></label>
+        </div>
+      </details>
+      <div class="btn-row">
+        <button id="io-out-score" class="btn btn-main" type="button">导出简谱文本 .score</button>
+        <button id="edit-midi" class="btn" type="button">导出手碟 MIDI</button>
+        <button id="edit-project" class="btn" type="button">保存可编辑工程</button>
+        <button id="io-out-hp2" class="btn" type="button" title="唯一对外格式：网页、工具箱、手碟 APP 都读它">导出分享串（HP2）</button>
+        <button id="btn-jianpu" class="btn" type="button"><span class="btn-txt">简谱预览 / PNG / 打印</span></button>
+      </div>
+      <textarea id="io-out" class="io-area" rows="4" readonly hidden aria-label="导出结果"></textarea>
+      <div class="btn-row" id="io-acts" hidden>
+        <button id="io-copy" class="btn" type="button">复制</button>
+        <button id="io-save" class="btn" type="button">存成文件</button>
+        <span id="io-len" class="io-msg"></span>
+      </div>
+    </li>
+  </ol>
+</section>
+
+<div class="loader" id="loader">
+  <div class="loader-box">
+    <div class="loader-ring"></div>
+    <p class="loader-title">载入手碟采样</p>
+    <p class="loader-sub" id="load-sub">0 / 36</p>
+    <div class="loader-bar"><i id="load-bar"></i></div>
+  </div>
+</div>
+
+<div class="drop-veil" id="drop-veil" aria-hidden="true">
+  <div class="drop-box">
+    <span>松手导入曲谱</span>
+    <small>.mid / .midi / .json</small>
+  </div>
+</div>
+
+<!-- 曲库：1019 首曲谱，清单懒加载，选中才取 MIDI -->
+<div class="lib-veil" id="lib-panel" hidden>
+  <div class="lib-card" role="dialog" aria-modal="true" aria-labelledby="lib-title">
+    <header class="lib-head">
+      <h2 id="lib-title">社区曲库</h2>
+      <span class="lib-count" id="lib-count"></span>
+      <button id="lib-close" class="io-x" type="button" aria-label="关闭">&times;</button>
+    </header>
+
+    <div class="lib-tools">
+      <input id="lib-q" class="lib-q" type="search" placeholder="搜标题 / 作者 / 游戏（社区分享）" autocomplete="off"
+        spellcheck="false" aria-label="搜索曲目">
+      <div class="lib-seg" id="lib-filter" role="group" aria-label="筛选">
+        <button data-f="all" type="button" class="is-on">全部</button>
+        <button data-f="done" type="button">已适配</button>
+        <button data-f="raw" type="button">原始谱</button>
+      </div>
+      <select id="lib-sort" class="lib-sort" aria-label="排序">
+        <option value="hot">热度</option>
+        <option value="notes">音数</option>
+        <option value="title">标题</option>
+      </select>
+    </div>
+
+    <div class="lib-list" id="lib-list" role="listbox" aria-label="曲目列表"></div>
+    <footer class="lib-foot">
+      <span id="lib-more"></span>
+      <span class="lib-credit">rocomusic.cn 用户分享 · 约一千首，与下方实验包不是同一批</span>
+      <button id="btn-exp" class="exp-open" type="button" title="PDMX / GiantMIDI 自动转换研究包（与上面社区曲库分开，未试听）">实验曲库 ›</button>
+    </footer>
+  </div>
+</div>
+
+<!-- 简谱：分页看谱 + 导出。纸色底，故意和深色界面不同——它就是给人看/打印的 -->
+<div class="jp-veil" id="jp-panel" hidden>
+  <div class="jp-card" role="dialog" aria-modal="true" aria-labelledby="jp-title">
+    <header class="jp-head">
+      <h2 id="jp-title">简谱</h2>
+      <span class="jp-info" id="jp-info"></span>
+      <div class="jp-acts">
+        <button id="jp-png" class="jp-btn" type="button" title="导出 PNG（2 倍像素比，多页拼长图）">PNG</button>
+        <button id="jp-svg" class="jp-btn" type="button" title="导出 SVG（矢量，可进排版软件）">SVG</button>
+        <button id="jp-print" class="jp-btn" type="button" title="按 A4 横向打印，或另存为 PDF">打印</button>
+        <button id="jp-close" class="io-x" type="button" aria-label="关闭">&times;</button>
+      </div>
+    </header>
+    <div class="jp-body" id="jp-body"></div>
+  </div>
+</div>
+
+<script src="note-colors.js?v=bb625277"></script>
+<script src="audio.js?v=e5d2a213"></script>
+<script src="midi.js?v=76dbabf9"></script>
+<script src="io.js?v=c0cfa37c"></script>
+<script src="fit.js?v=f0a7ef61"></script>
+<script src="arrange.js?v=7db09252"></script>
+<script src="tidy.js?v=328519fc"></script>
+<script src="jptext.js?v=980e7c85"></script>
+<script src="parts.js?v=25634269"></script>
+<script src="midi-export.js?v=f36ae464"></script>
+<script src="judge.js?v=5973f34d"></script>
+<script src="sheet.js?v=3e3d72bb"></script>
+<script src="jianpu.js?v=4c6791ea"></script>
+<script src="export.js?v=9bf57e8a"></script>
+<script src="practice.js?v=88f0b2e4"></script>
+<script src="diagnose.js?v=f6738cf1"></script>
+<script src="player.js?v=e01f7d4d"></script>
+<script src="instruments.js?v=5171ee74"></script>
+<script src="edit-layer.js?v=246a0b12"></script>
+<script src="studio.js?v=d94ec552"></script>
+<script src="jplib.js?v=b46d44cd"></script>
+<script src="library.js?v=71ee34a2"></script>
+<script src="explib.js?v=2f1b2af0"></script>
+<script src="router.js?v=9ca85bd2"></script>
+<script src="app.js?v=67d18341"></script>
+<div id="toast" class="toast" role="status" aria-live="polite"></div>
+</body>
+</html>

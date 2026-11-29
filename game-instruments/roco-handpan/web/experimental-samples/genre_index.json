@@ -1,0 +1,33 @@
+{
+ "order": [
+  {
+   "key": "classical",
+   "zh": "古典",
+   "n": 6
+  },
+  {
+   "key": "soundtrack",
+   "zh": "影视原声",
+   "n": 1
+  }
+ ],
+ "map": {
+  "classical": "古典",
+  "folk": "民谣",
+  "soundtrack": "影视原声",
+  "rock": "摇滚",
+  "pop": "流行",
+  "jazz": "爵士",
+  "electronic": "电子",
+  "religiousmusic": "宗教音乐",
+  "worldmusic": "世界音乐",
+  "hiphop": "嘻哈",
+  "metal": "金属",
+  "rbfunksoul": "节奏布鲁斯",
+  "country": "乡村",
+  "newage": "新世纪",
+  "experimental": "实验",
+  "other": "其他"
+ },
+ "note": "样例包分类（中文）"
+}

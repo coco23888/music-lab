@@ -1,5 +1,6 @@
-# 独立仓库，清理后再并入总仓（见 README 待办）
-game-instruments/roco-handpan/
+# 手碟已并入本仓，历史由 rocom-handpan（已归档）单独保存。
+# 它自己的 .gitignore 继续生效：dist/、var/、android/app/build、lab/_weights 等
+# 产物不会进来；模型权重与 venv 在 F:/Test/tools/transcribe（TRANSCRIBE_HOME）。
 
 # 压缩包原件
 *.zip

@@ -1,0 +1,322 @@
+{
+ "source_bank": "NRC/Content/NewRoco/WwiseAudio/Android/Interactive_Toy_Instrument.bnk",
+ "note_count": 9,
+ "variants_total": 36,
+ "notes": {
+  "45": {
+   "name": "A2",
+   "role": "ding",
+   "spread_cents": 17.0,
+   "variants": [
+    {
+     "wem": 964573465,
+     "seconds": 4.39,
+     "f0": 110.1,
+     "midi_measured": 45.02,
+     "note": "A2"
+    },
+    {
+     "wem": 154256420,
+     "seconds": 3.94,
+     "f0": 109.1,
+     "midi_measured": 44.85,
+     "note": "A2"
+    },
+    {
+     "wem": 575925976,
+     "seconds": 4.09,
+     "f0": 110.1,
+     "midi_measured": 45.02,
+     "note": "A2"
+    },
+    {
+     "wem": 585835907,
+     "seconds": 3.84,
+     "f0": 109.1,
+     "midi_measured": 44.85,
+     "note": "A2"
+    }
+   ]
+  },
+  "52": {
+   "name": "E3",
+   "role": "field",
+   "spread_cents": 16.0,
+   "variants": [
+    {
+     "wem": 681368821,
+     "seconds": 3.97,
+     "f0": 165.1,
+     "midi_measured": 52.03,
+     "note": "E3"
+    },
+    {
+     "wem": 481368206,
+     "seconds": 4.03,
+     "f0": 165.1,
+     "midi_measured": 52.03,
+     "note": "E3"
+    },
+    {
+     "wem": 730600149,
+     "seconds": 4.01,
+     "f0": 163.5,
+     "midi_measured": 51.87,
+     "note": "E3"
+    },
+    {
+     "wem": 1018071437,
+     "seconds": 3.97,
+     "f0": 163.5,
+     "midi_measured": 51.87,
+     "note": "E3"
+    }
+   ]
+  },
+  "53": {
+   "name": "F3",
+   "role": "field",
+   "spread_cents": 16.0,
+   "variants": [
+    {
+     "wem": 246341495,
+     "seconds": 4.02,
+     "f0": 173.4,
+     "midi_measured": 52.88,
+     "note": "F3"
+    },
+    {
+     "wem": 462068706,
+     "seconds": 3.98,
+     "f0": 175.1,
+     "midi_measured": 53.04,
+     "note": "F3"
+    },
+    {
+     "wem": 682720043,
+     "seconds": 3.98,
+     "f0": 173.4,
+     "midi_measured": 52.88,
+     "note": "F3"
+    },
+    {
+     "wem": 575517367,
+     "seconds": 4.03,
+     "f0": 175.1,
+     "midi_measured": 53.04,
+     "note": "F3"
+    }
+   ]
+  },
+  "55": {
+   "name": "G3",
+   "role": "field",
+   "spread_cents": 3.0,
+   "variants": [
+    {
+     "wem": 1035608136,
+     "seconds": 3.97,
+     "f0": 195.8,
+     "midi_measured": 54.98,
+     "note": "G3"
+    },
+    {
+     "wem": 322539143,
+     "seconds": 4.01,
+     "f0": 195.8,
+     "midi_measured": 54.98,
+     "note": "G3"
+    },
+    {
+     "wem": 196619839,
+     "seconds": 4.01,
+     "f0": 195.4,
+     "midi_measured": 54.95,
+     "note": "G3"
+    },
+    {
+     "wem": 445233984,
+     "seconds": 4.0,
+     "f0": 195.4,
+     "midi_measured": 54.95,
+     "note": "G3"
+    }
+   ]
+  },
+  "57": {
+   "name": "A3",
+   "role": "field",
+   "spread_cents": 3.0,
+   "variants": [
+    {
+     "wem": 793488140,
+     "seconds": 3.94,
+     "f0": 219.3,
+     "midi_measured": 56.94,
+     "note": "A3"
+    },
+    {
+     "wem": 18341640,
+     "seconds": 4.03,
+     "f0": 219.6,
+     "midi_measured": 56.97,
+     "note": "A3"
+    },
+    {
+     "wem": 939636406,
+     "seconds": 4.0,
+     "f0": 219.6,
+     "midi_measured": 56.97,
+     "note": "A3"
+    },
+    {
+     "wem": 273754189,
+     "seconds": 4.03,
+     "f0": 219.3,
+     "midi_measured": 56.94,
+     "note": "A3"
+    }
+   ]
+  },
+  "59": {
+   "name": "B3",
+   "role": "field",
+   "spread_cents": 3.0,
+   "variants": [
+    {
+     "wem": 401186586,
+     "seconds": 3.99,
+     "f0": 246.4,
+     "midi_measured": 58.96,
+     "note": "B3"
+    },
+    {
+     "wem": 578803711,
+     "seconds": 3.97,
+     "f0": 246.0,
+     "midi_measured": 58.93,
+     "note": "B3"
+    },
+    {
+     "wem": 581225021,
+     "seconds": 3.7,
+     "f0": 246.4,
+     "midi_measured": 58.96,
+     "note": "B3"
+    },
+    {
+     "wem": 987593668,
+     "seconds": 3.99,
+     "f0": 246.0,
+     "midi_measured": 58.93,
+     "note": "B3"
+    }
+   ]
+  },
+  "60": {
+   "name": "C4",
+   "role": "field",
+   "spread_cents": 6.0,
+   "variants": [
+    {
+     "wem": 607093493,
+     "seconds": 4.01,
+     "f0": 260.8,
+     "midi_measured": 59.94,
+     "note": "C4"
+    },
+    {
+     "wem": 728139327,
+     "seconds": 3.95,
+     "f0": 261.6,
+     "midi_measured": 60.0,
+     "note": "C4"
+    },
+    {
+     "wem": 961244842,
+     "seconds": 4.01,
+     "f0": 261.2,
+     "midi_measured": 59.97,
+     "note": "C4"
+    },
+    {
+     "wem": 426372691,
+     "seconds": 4.0,
+     "f0": 261.2,
+     "midi_measured": 59.97,
+     "note": "C4"
+    }
+   ]
+  },
+  "62": {
+   "name": "D4",
+   "role": "field",
+   "spread_cents": 0.0,
+   "variants": [
+    {
+     "wem": 33223530,
+     "seconds": 4.01,
+     "f0": 293.5,
+     "midi_measured": 61.99,
+     "note": "D4"
+    },
+    {
+     "wem": 987823420,
+     "seconds": 4.02,
+     "f0": 293.5,
+     "midi_measured": 61.99,
+     "note": "D4"
+    },
+    {
+     "wem": 999540562,
+     "seconds": 4.01,
+     "f0": 293.5,
+     "midi_measured": 61.99,
+     "note": "D4"
+    },
+    {
+     "wem": 795295431,
+     "seconds": 4.02,
+     "f0": 293.5,
+     "midi_measured": 61.99,
+     "note": "D4"
+    }
+   ]
+  },
+  "64": {
+   "name": "E4",
+   "role": "field",
+   "spread_cents": 8.0,
+   "variants": [
+    {
+     "wem": 784387581,
+     "seconds": 4.02,
+     "f0": 329.8,
+     "midi_measured": 64.01,
+     "note": "E4"
+    },
+    {
+     "wem": 302246079,
+     "seconds": 3.99,
+     "f0": 328.7,
+     "midi_measured": 63.95,
+     "note": "E4"
+    },
+    {
+     "wem": 857862167,
+     "seconds": 3.99,
+     "f0": 328.7,
+     "midi_measured": 63.95,
+     "note": "E4"
+    },
+    {
+     "wem": 387018582,
+     "seconds": 4.01,
+     "f0": 328.2,
+     "midi_measured": 63.93,
+     "note": "E4"
+    }
+   ]
+  }
+ }
+}

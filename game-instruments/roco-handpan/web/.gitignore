@@ -1,0 +1,8 @@
+__pycache__/
+*.pyc
+*.pyo
+.DS_Store
+Thumbs.db
+
+# 自检截图（tools/check_*.py 每次重跑都会重新生成，约 8 MB）
+tools/_shots/

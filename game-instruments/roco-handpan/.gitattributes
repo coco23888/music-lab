@@ -1,0 +1,19 @@
+# 全部按 LF 存、按 LF 检出。
+# 只写 text=auto 时，Windows + core.autocrlf=true 会把工作区转成 CRLF，
+# 于是 stamp_assets.py 按字节算出的 ?v= 和服务器上的 LF 文件永远对不上
+# —— 每次 --check 都报一堆「需要更新」，其实内容没变。
+* text=auto eol=lf
+
+# 这两个必须 CRLF，否则 cmd / PowerShell 解析出错
+*.bat text eol=crlf
+*.cmd text eol=crlf
+*.ps1 text eol=crlf
+
+# 二进制：不要做换行转换
+*.wav binary
+*.mp3 binary
+*.png binary
+*.jpg binary
+*.apk binary
+*.bnk binary
+*.wem binary

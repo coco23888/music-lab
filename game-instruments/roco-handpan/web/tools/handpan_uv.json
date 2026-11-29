@@ -1,0 +1,110 @@
+{
+ "atlas": "NRC/Content/NewRoco/Modules/System/MainUI/Raw/Atlas/MainUIStatic/Textures/MainUIStatic",
+ "atlas_size": [
+  2048,
+  2048
+ ],
+ "note": "BakedSourceUV = PaperSprite 在图集里的左上角像素坐标；BakedSourceDimension = 切片尺寸",
+ "sprites": {
+  "img_Handpan_Icon01_png": {
+   "uv": [
+    1251,
+    561
+   ],
+   "dim": [
+    100,
+    100
+   ]
+  },
+  "img_Handpan_Icon02_png": {
+   "uv": [
+    1119,
+    597
+   ],
+   "dim": [
+    100,
+    100
+   ]
+  },
+  "img_Handpan_Icon03_png": {
+   "uv": [
+    1013,
+    633
+   ],
+   "dim": [
+    100,
+    100
+   ]
+  },
+  "img_Handpan_Icon04_png": {
+   "uv": [
+    757,
+    621
+   ],
+   "dim": [
+    100,
+    100
+   ]
+  },
+  "img_Handpan_Icon05_png": {
+   "uv": [
+    652,
+    656
+   ],
+   "dim": [
+    100,
+    100
+   ]
+  },
+  "img_Handpan_Icon06_png": {
+   "uv": [
+    858,
+    707
+   ],
+   "dim": [
+    100,
+    100
+   ]
+  },
+  "img_Handpan_Icon07_png": {
+   "uv": [
+    753,
+    722
+   ],
+   "dim": [
+    100,
+    100
+   ]
+  },
+  "img_Handpan_di01_png": {
+   "uv": [
+    0,
+    829
+   ],
+   "dim": [
+    113,
+    115
+   ]
+  },
+  "img_Handpan_di02_png": {
+   "uv": [
+    1526,
+    275
+   ],
+   "dim": [
+    153,
+    141
+   ]
+  },
+  "img_Handpan_di03_png": {
+   "uv": [
+    1356,
+    906
+   ],
+   "dim": [
+    13,
+    13
+   ]
+  }
+ }
+}

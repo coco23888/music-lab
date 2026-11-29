@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">手碟</string>
+    <string name="tap_service_label">手碟</string>
+    <string name="tap_service_desc">只在你点「识别点位」时截一张屏，认出九个浅色圆之后，按你贴进来的谱去点。通知会一直留着，双击左上角或点通知里的停止就结束。</string>
+    <string name="notification_channel">手碟点按</string>
+    <string name="notification_stop">停止</string>
+</resources>

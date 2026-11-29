@@ -10,7 +10,7 @@ F:/Test/MusicResearch/
 │   └── guitar/                notes.md + references/ + experiments/physical-modeling/
 └── game-instruments/          游戏内乐器（带解包导出链路）
     ├── _toolchain/            音频素材工具：bnk → 事件/分组 → wem → wav/mp3
-    └── roco-handpan/          洛克王国：世界 手碟（独立仓库，待并入）
+    └── roco-handpan/          洛克王国：世界 手碟（本仓内，自带 README 与文档/）
 ```
 
 新增乐器：`real-instruments/<name>/` 或 `game-instruments/<game>-<instrument>/`，各自带 `README.md` 说明研究问题，不要共用一层放散文件。
@@ -32,23 +32,19 @@ F:/Test/MusicResearch/
 
 ## 仓库
 
-**本目录就是一个 git 仓库**（2026-11-29 建立，私有用，暂只在本机）。
+**本目录就是一个 git 仓库**（2026-11-29 建立，私有），两条线全在里面。
 
-- 跟踪：`real-instruments/`（笔记 + 实验代码 + 原版录音）、`game-instruments/_toolchain/`、
-  各 `README.md`。合计 39 个文件 / 13.9 MB，其中 11 MB 是 vgmstream 二进制。
-- 不跟踪：`*.zip`（解压原件）、`__pycache__`、以及 `audio/` 下的**生成** wav——只保留
-  `renyuwan_guitar.wav`（从原视频抽的原版录音，不可再生）。
-- `game-instruments/roco-handpan/` 目前**排除在外**：它还是独立仓库 `rocom-handpan`，
-  历史 65 MB、本地工作区 2.5 GB（多数是 `lab/_weights` 的转录权重，本来就不跟踪）。
-  并入方式待定，见下面待办。
+- 手碟（`game-instruments/roco-handpan/`）**已并入**，作为普通文件进来，历史从 2026-11-29 重新开始。
+  旧的独立仓库 `coco23888/rocom-handpan` 已 **archived**（只读），要查 2026-11-29 之前的 69 条提交
+  就去那里查：https://github.com/coco23888/rocom-handpan
+- 手碟自己的 `.gitignore` 继续生效：`dist/`、`var/`、`android/app/build/`、`lab/_weights/` 等产物不入库。
+  `web/experimental-samples/`（100 个样例，892 K）是入库的。
+- 转录模型与 venv **不在仓库里**，在 `F:/Test/tools/transcribe/`（`_weights` 1.6 G + `.venv` 809 M），
+  由 `TRANSCRIBE_HOME` 指向。权重是 gated（CC BY-NC 4.0），本来就不能跟代码一起分发。
+- 不跟踪：`*.zip`、`__pycache__`、`audio/` 下的**生成** wav——只留 `renyuwan_guitar.wav`（不可再生）。
 
 ## 待办
 
-- [ ] **手碟并入总仓**：先定"要不要保留那 69 条提交历史"（保留 = `git read-tree --prefix` graft，
-      历史 +65 MB；不要 = 只把 275 KB 跟踪文件搬进来），再定 `rocom-handpan` 私库是归档还是继续双推
-- [ ] **手碟本地清场**（只影响磁盘，不影响进仓体积）：`lab/_weights` 1.6 G + `lab/muscriptor` 809 M
-      是转录后端，`var/jianpu` 55 M 是旧转换产物，`dist/` 19 M 是三个旧 APK——留哪些、挪哪些
 - [ ] `quickbms/音乐/`（乐谱数据集流水线：`scan_all_music_events.py`、`build_music_dataset.py`）是否也收编
 - [ ] 吉他合成器的参数用 GuitarSet 做独立验证（现在只在《人鱼湾》一首曲子上拟合过）
-- [ ] 修手碟里 5 处 `parents[1]` 硬依赖（迁移后已失效）
 - [ ] 真实乐器线：先定吉他的取向（声学物理 vs DSP/合成）

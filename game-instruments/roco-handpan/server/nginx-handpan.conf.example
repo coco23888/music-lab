@@ -1,0 +1,27 @@
+# Nginx 反向代理示例（同源：网页和 /api 都走 explib_server.py；仅测试用，建议加访问限制）
+# explib_server.py 只绑 127.0.0.1:8777，公网只开 Nginx。
+server {
+    listen 443 ssl http2;
+    server_name handpan.example.com;            # 改成你的域名
+    # ssl_certificate / ssl_certificate_key ...
+
+    # 曲目许可只适合个人研究测试：建议不公开，加口令或 IP 白名单
+    auth_basic "handpan test";
+    auth_basic_user_file /etc/nginx/handpan.htpasswd;
+    # allow 1.2.3.4; deny all;
+
+    client_max_body_size 1k;                     # 只读服务，不收上传
+    location / {
+        proxy_pass http://127.0.0.1:8777;
+        proxy_set_header Host $host;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_read_timeout 10s;
+    }
+    location /api/experimental/search {
+        limit_req zone=handpan_api burst=20 nodelay;
+        proxy_pass http://127.0.0.1:8777;
+        proxy_read_timeout 10s;
+    }
+}
+# 放在 http {} 里：
+# limit_req_zone $binary_remote_addr zone=handpan_api:10m rate=10r/s;

@@ -1,0 +1,6 @@
+{
+  "scores": [
+    { "id": "canon", "title": "卡农", "file": "canon.score", "bpm": 68, "note": "三声部，C 大调" },
+    { "id": "chengnan", "title": "城南花已开", "file": "chengnan.score", "bpm": 120, "note": "编辑版 · 374 音 · 2 分钟" }
+  ]
+}

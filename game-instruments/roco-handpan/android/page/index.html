@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-layout="stage">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#070a0f">
+<title>手碟</title>
+<link rel="stylesheet" href="style.css">
+<style>
+/* 安卓内嵌页专用的手机竖屏排版：盘面按比例收，省下来的高度全给谱面。
+   网页版有 shell.css 管这块，这里是 APP 里那一份（APP 不加载 shell.css）。 */
+@media (max-width: 620px) {
+  .stage { flex: none; padding: 2px 8px 4px; }
+  :root[data-layout="stage"] .pan-wrap { width: min(94vw, 460px); height: auto; }
+  .deck { flex: 1 1 auto; display: flex; flex-direction: column; }
+  .deck-sheet { flex: 1 1 auto; height: auto; min-height: 120px; }
+}
+</style></head>
+<body>
+
+<div class="aura" aria-hidden="true"></div>
+
+<header class="topbar">
+  <div class="brand">
+    <span class="brand-mark" aria-hidden="true"></span>
+    <div class="brand-text">
+      <h1>手碟</h1>
+      <p>粘贴工具箱给出的谱，在这里敲</p>
+    </div>
+  </div>
+  <div class="tools">
+    <button id="btn-layout" class="btn btn-layout" type="button" aria-pressed="true" title="切换排列：游戏三排 / 手碟盘面">
+      <span class="btn-ico" id="layout-ico">&#9636;</span><span class="btn-txt" id="layout-txt">排列</span>
+    </button>
+    <button id="btn-labels" class="btn btn-labels" type="button" aria-pressed="false" title="切换音位标记：简谱数字 / 音名">
+      <span class="btn-ico" id="label-ico">&#9312;</span><span class="btn-txt" id="label-txt">简谱</span>
+    </button>
+    <button id="btn-paste" class="btn btn-lib" type="button" title="内置曲目，或粘贴洛克工具箱手碟谱解析复制出来的文本">
+      <span class="btn-ico">谱</span><span class="btn-txt">曲谱</span>
+    </button>
+    <button id="btn-sound" class="btn btn-icon" type="button" aria-pressed="true" title="静音 / 取消静音">
+      <svg viewBox="0 0 24 24" class="ico-on" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9H4z"/><path d="M16.5 8.5a5 5 0 0 1 0 7" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><path d="M19 6a8.5 8.5 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+      <svg viewBox="0 0 24 24" class="ico-off" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9H4z"/><path d="M16 9.5l5 5M21 9.5l-5 5" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></svg>
+    </button>
+  </div>
+</header>
+
+<main class="stage" id="stage">
+  <div class="pan-wrap" id="pan-wrap">
+    <svg id="pan" viewBox="72 0 636 452" role="application" aria-label="手碟三排，九个音位">
+      <defs>
+        <radialGradient id="dish" cx="34%" cy="26%" r="86%">
+          <stop offset="0%" stop-color="#5a6673"/>
+          <stop offset="22%" stop-color="#3c4552"/>
+          <stop offset="52%" stop-color="#252c36"/>
+          <stop offset="80%" stop-color="#171c24"/>
+          <stop offset="100%" stop-color="#0b0e13"/>
+        </radialGradient>
+        <radialGradient id="dishSheen" cx="31%" cy="21%" r="58%">
+          <stop offset="0%" stop-color="#ffffff" stop-opacity=".16"/>
+          <stop offset="55%" stop-color="#ffffff" stop-opacity=".03"/>
+          <stop offset="100%" stop-color="#ffffff" stop-opacity="0"/>
+        </radialGradient>
+        <radialGradient id="padFace" cx="50%" cy="36%" r="64%">
+          <stop offset="0%" stop-color="#ffffff" stop-opacity=".14"/>
+          <stop offset="48%" stop-color="#ffffff" stop-opacity=".035"/>
+          <stop offset="82%" stop-color="#000000" stop-opacity=".26"/>
+          <stop offset="100%" stop-color="#000000" stop-opacity=".5"/>
+        </radialGradient>
+        <radialGradient id="dingFace" cx="46%" cy="34%" r="66%">
+          <stop offset="0%" stop-color="#8d97a6" stop-opacity=".55"/>
+          <stop offset="40%" stop-color="#5c6675" stop-opacity=".28"/>
+          <stop offset="78%" stop-color="#000000" stop-opacity=".34"/>
+          <stop offset="100%" stop-color="#000000" stop-opacity=".62"/>
+        </radialGradient>
+        <linearGradient id="rimGrad" x1="0.1" y1="0" x2="0.85" y2="1">
+          <stop offset="0%" stop-color="#c3d0e0" stop-opacity=".55"/>
+          <stop offset="30%" stop-color="#6d7a8a" stop-opacity=".22"/>
+          <stop offset="65%" stop-color="#000000" stop-opacity=".38"/>
+          <stop offset="100%" stop-color="#000000" stop-opacity=".72"/>
+        </linearGradient>
+        <filter id="drop" x="-25%" y="-25%" width="150%" height="160%">
+          <feDropShadow dx="0" dy="28" stdDeviation="30" flood-color="#000000" flood-opacity=".62"/>
+        </filter>
+        <filter id="grain" x="0" y="0" width="100%" height="100%">
+          <feTurbulence type="fractalNoise" baseFrequency="1.6" numOctaves="2" seed="9" result="n"/>
+          <feColorMatrix in="n" type="saturate" values="0" result="g"/>
+          <feComponentTransfer in="g" result="g2">
+            <feFuncA type="linear" slope=".3"/>
+          </feComponentTransfer>
+        </filter>
+        <clipPath id="dishClip"><circle cx="400" cy="400" r="366"/></clipPath>
+      </defs>
+      <g id="dish-body">
+        <g filter="url(#drop)"><circle cx="400" cy="400" r="366" fill="url(#dish)"/></g>
+        <circle cx="400" cy="400" r="366" fill="url(#dishSheen)"/>
+        <g id="hammer" clip-path="url(#dishClip)"></g>
+        <circle cx="400" cy="400" r="366" fill="#fff" filter="url(#grain)" opacity=".34" clip-path="url(#dishClip)"/>
+        <circle cx="400" cy="400" r="363" fill="none" stroke="url(#rimGrad)" stroke-width="7"/>
+        <circle cx="400" cy="400" r="356" fill="none" stroke="#000" stroke-opacity=".4" stroke-width="3"/>
+        <circle cx="400" cy="400" r="366" fill="none" stroke="#000" stroke-opacity=".7" stroke-width="2"/>
+      </g>
+      <g id="pads"></g>
+      <g id="fx" clip-path="url(#dishClip)"></g>
+    </svg>
+  </div>
+</main>
+
+<section class="deck" id="deck" aria-label="谱面与播放">
+  <div class="deck-bar">
+    <button id="ply-play" class="ply-btn" type="button" aria-label="播放">
+      <svg class="ico-play" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 4.8l11.5 7.2L8 19.2z"/></svg>
+      <svg class="ico-pause" viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="4.8" width="3.6" height="14.4" rx="1.2"/><rect x="13.4" y="4.8" width="3.6" height="14.4" rx="1.2"/></svg>
+    </button>
+    <button id="ply-stop" class="ply-btn ply-btn-sm" type="button" aria-label="停止">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="7.2" y="7.2" width="9.6" height="9.6" rx="1.8"/></svg>
+    </button>
+    <div class="ply-track" id="ply-track" role="slider" tabindex="0"
+         aria-label="播放进度" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+      <i id="ply-fill"></i>
+    </div>
+    <span class="ply-time" id="ply-time">0:00 / 0:00</span>
+    <!-- 速度 / 跟弹 / 对准 归一组：手机上一整行放不下，让它们整体落到第二行，
+         别把进度条挤成一小截，也别让胶囊只剩个看不懂的图标 -->
+    <div class="deck-fields">
+      <label class="ply-select" title="练习速度：只放慢节奏，音高不变">
+        <select id="ply-speed" aria-label="练习速度">
+          <option value="0.5">0.5×</option>
+          <option value="0.75">0.75×</option>
+          <option value="1" selected>1×</option>
+          <option value="1.25">1.25×</option>
+          <option value="1.5">1.5×</option>
+        </select>
+      </label>
+      <button id="btn-follow" class="ply-chip" type="button" aria-pressed="false"
+              title="跟弹：到点的音不再自动响，等你敲。只判对错，不打分">
+        <span class="chip-ico" aria-hidden="true">&#9678;</span><span class="chip-txt">跟弹</span>
+      </button>
+      <button id="btn-aim" class="ply-chip" type="button"
+              title="对准：认出游戏画面里的九个点，之后按当前这首去点">
+        <span class="chip-txt">对准</span>
+      </button>
+    </div>
+  </div>
+  <div class="deck-meta">
+    <span class="deck-title" id="deck-title">还没有谱</span>
+    <span class="deck-stats" id="deck-stats">点右上角「贴谱」</span>
+    <span class="deck-follow" id="deck-follow" hidden></span>
+    <span class="deck-warn" id="deck-warn"></span>
+  </div>
+  <div class="deck-sheet">
+    <canvas id="sheet"></canvas>
+  </div>
+</section>
+
+<p class="hint" id="hint">轻点音符 · 曲谱里选内置曲目，或贴工具箱复制出来的谱</p>
+
+<div class="loader" id="loader">
+  <div class="loader-box">
+    <div class="loader-ring"></div>
+    <p class="loader-title">载入手碟采样</p>
+    <p class="loader-sub" id="load-sub">0 / 36</p>
+    <div class="loader-bar"><i id="load-bar"></i></div>
+  </div>
+</div>
+
+<div class="io-veil" id="io-panel" hidden>
+  <div class="io-card" role="dialog" aria-modal="true" aria-labelledby="io-title">
+    <header class="io-head">
+      <h2 id="io-title">曲谱</h2>
+      <button id="io-close" class="io-x" type="button" aria-label="关闭">&times;</button>
+    </header>
+    <div class="io-body">
+      <section class="io-sec">
+        <div class="io-h">内置曲目</div>
+        <div class="io-row" id="io-builtin"></div>
+      </section>
+      <section class="io-sec">
+        <div class="io-h">洛克工具箱 · 手碟谱解析</div>
+        <textarea id="io-text" class="io-area" rows="6" spellcheck="false" autocomplete="off"
+          aria-label="粘贴手碟谱文本"
+          placeholder="把网页上复制的 ROCOBOX-HP2:… 整段贴在这里"></textarea>
+        <div class="io-row">
+          <button id="io-load" class="io-btn io-btn-main" type="button">载入这段文本</button>
+          <span id="io-msg" class="io-msg" role="status"></span>
+        </div>
+      </section>
+    </div>
+  </div>
+</div>
+
+<script src="note-colors.js"></script>
+<script src="audio.js"></script>
+<script src="sheet.js"></script>
+<script src="judge.js"></script>
+<script src="hp2.js"></script>
+<script src="assets/scores/builtin.js"></script>
+<script src="play.js"></script>
+<script src="stage.js"></script>
+</body>
+</html>
