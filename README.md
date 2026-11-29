@@ -41,7 +41,7 @@ F:/Test/MusicResearch/
   `web/experimental-samples/`（100 个样例，892 K）是入库的。
 - 转录模型与 venv **不在仓库里**，在 `F:/Test/tools/transcribe/`（`_weights` 1.6 G + `.venv` 809 M），
   由 `TRANSCRIBE_HOME` 指向。权重是 gated（CC BY-NC 4.0），本来就不能跟代码一起分发。
-- 不跟踪：`*.zip`、`__pycache__`、`audio/` 下的**生成** wav——只留 `renyuwan_guitar.wav`（不可再生）。
+- 不跟踪：`*.zip`、`__pycache__`、`audio/` 下的**生成** wav——只留 `renyuwan_orig.wav`（从原视频抽的录音，不可再生；原视频本身在 `inputs/人鱼湾原视频.mp4`）。
 
 ## 待办
 

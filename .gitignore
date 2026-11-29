@@ -9,9 +9,11 @@
 __pycache__/
 *.pyc
 
-# 生成的音频：只留"从原视频抽的原版录音"（不可再生），其余可重跑
+# 生成的音频：只留"从原视频抽的原版录音"（不可再生）与 v1 渲染（复现检查的对照物）
+# 原视频本体在 .../physical-modeling/inputs/人鱼湾原视频.mp4，可随时重抽
 real-instruments/**/audio/*.wav
-!real-instruments/**/audio/renyuwan_guitar.wav
+!real-instruments/**/audio/renyuwan_orig.wav
+!real-instruments/**/audio/renyuwan_v1.wav
 
 # 临时/产物
 _temp/
