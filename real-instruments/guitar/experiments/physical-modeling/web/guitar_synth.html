@@ -19,25 +19,42 @@ button.on{background:var(--acc);color:var(--on);border-color:var(--acc)}
 input[type=file]{display:none}input[type=range]{width:120px}
 #strings{touch-action:none;user-select:none;-webkit-user-select:none}
 .s{display:flex;align-items:center;height:48px;gap:10px}
-.lb{width:58px;font-size:12px;color:var(--mut);flex:none}.nt{width:44px;text-align:right;font-weight:600;flex:none}
+.lb{width:58px;font-size:12px;color:var(--mut);flex:none}.nt{min-width:52px;width:auto;text-align:right;font-weight:600;flex:none;white-space:nowrap;font-size:12px}
 .ln{flex:1;height:var(--h);background:var(--str);border-radius:2px}
 .s.mute .ln{opacity:.3;background:repeating-linear-gradient(90deg,var(--str) 0 6px,transparent 6px 12px)}
+.s.hit{background:linear-gradient(90deg,transparent 0,rgba(180,83,42,.2) 40%,rgba(180,83,42,.2) 60%,transparent 100%);border-radius:8px}
 .s.hit .ln{animation:v .45s ease-out}
+.s.busy .lb,.s.busy .nt{color:var(--acc);font-weight:700}
 @keyframes v{0%{transform:scaleY(5)}25%{transform:scaleY(-3)}50%{transform:scaleY(2)}75%{transform:scaleY(-1)}100%{transform:scaleY(1)}}
+#bodyHit{margin-top:8px;height:40px;border-radius:10px;background:linear-gradient(180deg,#c9a36e,#8d6840);display:flex;align-items:center;justify-content:center;gap:10px;color:#3a2714;font-size:13px;font-weight:600;opacity:.5;transition:opacity .2s}
+#bodyHit.hit{animation:bh .35s ease-out;opacity:1}
+#bodyHit .bd-msg{font-weight:500;min-height:1em}
+@keyframes bh{0%{transform:scale(1.04);filter:brightness(1.45)}100%{transform:scale(1);filter:brightness(1)}}
 #st{font-size:13px;color:var(--mut)}
 .note{font-size:12px;color:var(--mut);margin:4px 2px}
+#trackBox{display:none;margin-top:10px;padding-top:8px;border-top:1px solid var(--ln)}
+#trackBox.show{display:block}
+.tr{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:6px 0;border-bottom:1px solid var(--ln)}
+.tr:last-child{border-bottom:0}
+.tr .nm{font-weight:600}
+.tr .ct{color:var(--mut);font-size:12px;white-space:nowrap}
+.tr label.tk{display:flex;align-items:center;gap:8px;cursor:pointer;min-height:40px;flex:1;min-width:160px}
+.tr input[type=checkbox]{width:18px;height:18px;flex:none;accent-color:var(--acc)}
+.tr select.drm{min-height:36px;padding:6px 10px}
 </style></head><body><main>
 <h1>吉他物理建模合成器</h1>
 <p class="sub">不是录音采样：每个音都由 Karplus-Strong 算法在你的设备上实时计算。</p>
 <section><h2>① 选和弦（决定每根弦按哪个品）</h2><div class="chips" id="chords"></div>
 <div class="row"><label>变调夹 <select id="capo"></select></label></div></section>
 <section><h2>② 点按，或用手指划过琴弦</h2><div id="strings"></div>
+<div id="bodyHit"><span>琴身</span><span class="bd-msg" id="bodyMsg"></span></div>
 <div class="row"><button id="dn">↓ 扫弦</button><button id="up">↑ 扫弦</button><label>力度 <input type="range" id="vel" min="25" max="127" value="90"></label></div>
 <p class="note">电脑键盘：1–6 拨 1–6 弦，↓/↑ 扫弦。虚线表示该弦在这个和弦里不弹。</p></section>
 <section><h2>③ 播放 MIDI</h2>
 <div class="row"><button id="demo">载入示例《人鱼湾》</button><label class="fb">选择 MIDI 文件<input type="file" id="file" accept=".mid,.midi,audio/midi"></label></div>
+<div id="trackBox"><div id="tracks"></div></div>
 <div class="row"><button id="play">▶ 播放</button><button id="stop">■ 停止</button><span id="st">尚未载入</span></div>
-<p class="note">MIDI 只有音高、力度和时间，没有“和弦”或“哪根弦”。同时起音的音会被当作和弦，从低到高依次拨响。</p></section>
+<p class="note">载入后可按轨道勾选；鼓默认拍击琴身（也可去掉或当拨弦）。播放时按六根弦实时拨响，到点会标出弦和品位；同时起音会从低到高稍微错开。和弦区的变调夹只作用于手工拨弦，不会自动套到 MIDI 上。</p></section>
 <p class="note">听不到声音？请检查手机静音开关和音量。音色是近似匹配，不等于真实吉他。</p>
 </main>
 <script>
@@ -46,7 +63,9 @@ const NN=["C","C♯","D","D♯","E","F","F♯","G","G♯","A","A♯","B"];
 const nm=m=>NN[m%12]+(Math.floor(m/12)-1);
 const CH={"C":[-1,3,2,0,1,0],"G":[3,2,0,0,0,3],"D":[-1,-1,0,2,3,2],"Em":[0,2,2,0,0,0],"Am":[-1,0,2,2,1,0],"E":[0,2,2,1,0,0],"A":[-1,0,2,2,2,0],"Dm":[-1,-1,0,2,3,1],"F":[1,3,3,2,1,1],"G7":[3,2,0,0,0,1],"Am7":[-1,0,2,0,1,0],"Cmaj7":[-1,3,2,0,0,0],"空弦":[0,0,0,0,0,0]};
 const MIDI_B64="TVRoZAAAAAYAAQACAeBNVHJrAAAACwD/UQMPQ8EA/y8ATVRyawAAAxwA/wMPYWNvdXN0aWMgZ3VpdGFyAMAYAP9RAw9DwYNgkD9kgTSAPwAAkEFkPIBBAACQM2QAQ2SBcIAzAABDAACQP2QAQ2SCaIA/AABDAACQQ2R4gEMAAJBBZIE0gEEAAJBDZDyAQwAAkDVkADxkAEFkAERkhwSANQAAPAAAQQAARAAAkEZkPIBGAACQLmQARmSBcIBGAACQRmSBcIBGAACQQWSBcIBBAACQQ2SBNIBDAACQRGQ8gC4AAEQAAJAzZAA6ZAA/ZABDZINggDMAADoAAD8AAEMAAJAyZABBZIFwgEEAAJBDZIFwgDIAAEMAAJAwZAA8ZAA/ZIRYgDwAAD8AAJA/ZHiAPwAAkDxkgTSAPAAAkD9kPIAwAAA/AACQLGQAOGQAPGQAQWSFUIA8AABBAACQQ2SBcIAsAAA4AABDAACQM2QAOmQAP2SBcIA6AAA/AACQP2QAQ2SBcIA/AABDAACQRGR4gEQAAJBGZIMkgDMAAEYAAJAuZAA1ZAA6ZABBZIUUgDUAADoAAEEAAJBDZIE0gEMAAJBEZDyALgAARAAAkDNkAEZkgXCARgAAkDdkAEZkgXCANwAARgAAkDpkAEZkgXCAOgAARgAAkEhkgTSASAAAkEpkPIAzAABKAACQM2QAOmQAP2QARmSFUIAzAAA6AAA/AABGAACQSGSBNIBIAACQSmQ8gEoAAJA1ZABLZIFwgEsAAJBGZIFwgEYAAJBGZIFwgEYAAJBEZHiARAAAkEZkPIBGAACQRGQ8gDUAAEQAAJAzZAA6ZAA/ZABDZINggDMAADoAAD8AAEMAAJBGZINggEYAAJAwZABLZIFwgDAAAEsAAJBLZIJogEsAAJBLZHiASwAAkEpkgTSASgAAkEtkPIBLAACQOGQAP2QASGSDYIA4AAA/AABIAACQTWSDYIBNAACQOmQAS2SBcIA6AABLAACQSmSBcIBKAACQSGR4gEgAAJBKZIFwgEoAAJBLZHiASwAAkDNkAEtkgmiAMwAASwAAkEZkPIBGAACQNWQ8gDUAAJBDZDyAQwAAkEtkhgyASwAA/y8A";
-let ctx,master,chord="Am",capo=0,cur={},midiNotes=[],srcs=[],pg=null,endAt=0,timer=null;
+const GM=["Acoustic Grand Piano","Bright Acoustic Piano","Electric Grand Piano","Honky-tonk Piano","Electric Piano 1","Electric Piano 2","Harpsichord","Clavinet","Celesta","Glockenspiel","Music Box","Vibraphone","Marimba","Xylophone","Tubular Bells","Dulcimer","Drawbar Organ","Percussive Organ","Rock Organ","Church Organ","Reed Organ","Accordion","Harmonica","Tango Accordion","Acoustic Guitar (nylon)","Acoustic Guitar (steel)","Electric Guitar (jazz)","Electric Guitar (clean)","Electric Guitar (muted)","Overdriven Guitar","Distortion Guitar","Guitar Harmonics","Acoustic Bass","Electric Bass (finger)","Electric Bass (pick)","Fretless Bass","Slap Bass 1","Slap Bass 2","Synth Bass 1","Synth Bass 2","Violin","Viola","Cello","Contrabass","Tremolo Strings","Pizzicato Strings","Orchestral Harp","Timpani","String Ensemble 1","String Ensemble 2","SynthStrings 1","SynthStrings 2","Choir Aahs","Voice Oohs","Synth Voice","Orchestra Hit","Trumpet","Trombone","Tuba","Muted Trumpet","French Horn","Brass Section","SynthBrass 1","SynthBrass 2","Soprano Sax","Alto Sax","Tenor Sax","Baritone Sax","Oboe","English Horn","Bassoon","Clarinet","Piccolo","Flute","Recorder","Pan Flute","Blown Bottle","Shakuhachi","Whistle","Ocarina","Lead 1 (square)","Lead 2 (sawtooth)","Lead 3 (calliope)","Lead 4 (chiff)","Lead 5 (charang)","Lead 6 (voice)","Lead 7 (fifths)","Lead 8 (bass + lead)","Pad 1 (new age)","Pad 2 (warm)","Pad 3 (polysynth)","Pad 4 (choir)","Pad 5 (bowed)","Pad 6 (metallic)","Pad 7 (halo)","Pad 8 (sweep)","FX 1 (rain)","FX 2 (soundtrack)","FX 3 (crystal)","FX 4 (atmosphere)","FX 5 (brightness)","FX 6 (goblins)","FX 7 (echoes)","FX 8 (sci-fi)","Sitar","Banjo","Shamisen","Koto","Kalimba","Bag pipe","Fiddle","Shanai","Tinkle Bell","Agogo","Steel Drums","Woodblock","Taiko Drum","Melodic Tom","Synth Drum","Reverse Cymbal","Guitar Fret Noise","Breath Noise","Seashore","Bird Tweet","Telephone Ring","Helicopter","Applause","Gunshot"];
+let ctx,master,chord="Am",capo=0,cur={},srcs=[],pg=null,endAt=0,timer=null,workTimer=null,playGen=0,playing=false;
+let midiDoc=null,trackOpts=[];
 const $=id=>document.getElementById(id);
 
 function ensure(){
@@ -85,13 +104,42 @@ function ks(f0,dur,vel){
 }
 const toBuf=y=>{const b=ctx.createBuffer(1,y.length,ctx.sampleRate);b.copyToChannel(y,0);return b};
 
-function pluck(i,midi,vel,when){
+let midiUi=[null,null,null,null,null,null],labelTimers=[null,null,null,null,null,null];
+function dispStr(i){return (6-i)+"弦"}
+function fretText(f,midi){return (f===0?"空弦 ":f+"品 ")+nm(midi)}
+function refreshString(i){
+  const el=document.querySelector('.s[data-i="'+i+'"]');if(!el)return;
+  const nt=el.querySelector(".nt"),info=midiUi[i];
+  if(info){el.classList.remove("mute");el.classList.add("busy");nt.textContent=fretText(info.f,info.n)}
+  else{
+    el.classList.remove("busy");
+    const f=CH[chord][i];
+    if(playing){el.classList.remove("mute");nt.textContent=nm(OPEN[i])}
+    else{el.classList.toggle("mute",f<0);nt.textContent=f<0?"×":nm(OPEN[i]+f+capo)}
+  }
+}
+function setMidiLabel(i,midi,fret){
+  const tok={n:midi,f:fret};midiUi[i]=tok;
+  if(labelTimers[i]){clearTimeout(labelTimers[i]);labelTimers[i]=null}
+  refreshString(i);
+  labelTimers[i]=setTimeout(()=>{if(midiUi[i]===tok){midiUi[i]=null;refreshString(i)}},2400);
+}
+function clearMidiUi(){
+  midiUi=[null,null,null,null,null,null];
+  labelTimers.forEach((t,i)=>{if(t)clearTimeout(t);labelTimers[i]=null});
+  for(let i=0;i<6;i++)refreshString(i);
+}
+function pluck(i,midi,vel,when,meta){
   const src=ctx.createBufferSource(),g=ctx.createGain();
   src.buffer=toBuf(ks(440*Math.pow(2,(midi-69)/12),5,vel));
   g.gain.value=0.55*vel;src.connect(g);g.connect(master);
   const pv=cur[i];if(pv){pv.g.gain.setTargetAtTime(0,when,0.02);try{pv.s.stop(when+0.2)}catch(e){}}
   cur[i]={s:src,g};src.start(when);
-  setTimeout(()=>flash(i),Math.max(0,(when-ctx.currentTime)*1000));
+  setTimeout(()=>{
+    if(meta&&meta.gen!=null&&meta.gen!==playGen)return;
+    flash(i);
+    if(meta&&meta.fret!=null){setMidiLabel(i,midi,meta.fret);if(typeof meta.onPlay==="function")meta.onPlay()}
+  },Math.max(0,(when-ctx.currentTime)*1000));
 }
 function flash(i){const el=document.querySelector('.s[data-i="'+i+'"]');if(!el)return;el.classList.remove("hit");void el.offsetWidth;el.classList.add("hit")}
 function hitString(i){
@@ -113,6 +161,7 @@ function drawStrings(){
     d.innerHTML='<span class="lb">'+(6-i)+" 弦"+'</span><span class="nt">'+(f<0?"×":nm(OPEN[i]+f+capo))+'</span><span class="ln"></span>';
     box.appendChild(d);
   }
+  if(playing||midiUi.some(Boolean))for(let i=0;i<6;i++)refreshString(i);
 }
 Object.keys(CH).forEach(k=>{const b=document.createElement("button");b.textContent=k;if(k===chord)b.className="on";
   b.onclick=()=>{chord=k;[...$("chords").children].forEach(c=>c.className=c===b?"on":"");drawStrings();ensure();strum(1)};$("chords").appendChild(b)});
@@ -129,24 +178,93 @@ addEventListener("keydown",e=>{if(e.repeat)return;if(e.key>="1"&&e.key<="6")hitS
   else if(e.key==="ArrowDown"){e.preventDefault();strum(1)}else if(e.key==="ArrowUp"){e.preventDefault();strum(-1)}});
 drawStrings();
 
-/* ---- MIDI 解析与播放 ---- */
+/* ---- MIDI 解析、选轨、拍击与六弦实时播放 ---- */
 function parseMidi(buf){
   const v=new DataView(buf);let p=0;const u32=()=>{const r=v.getUint32(p);p+=4;return r},u16=()=>{const r=v.getUint16(p);p+=2;return r};
   const vlq=()=>{let r=0,b;do{b=v.getUint8(p++);r=(r<<7)|(b&127)}while(b&128);return r};
-  if(u32()!==0x4d546864)throw new Error("不是 MIDI 文件");u32();u16();const nt=u16(),div=u16(),ev=[],tp=[[0,500000]];
+  const dec=new TextDecoder();
+  if(u32()!==0x4d546864)throw new Error("不是 MIDI 文件");u32();u16();const nt=u16(),div=u16(),tp=[[0,500000]];
+  const raw=[];
   for(let t=0;t<nt;t++){
-    if(u32()!==0x4d54726b)throw new Error("文件损坏");const len=u32(),end=p+len;let tick=0,st=0;
+    if(u32()!==0x4d54726b)throw new Error("文件损坏");const len=u32(),end=p+len;
+    let tick=0,st=0,name="";const ev=[],progByCh={};
     while(p<end){tick+=vlq();if(v.getUint8(p)&128)st=v.getUint8(p++);
-      if(st===255){const ty=v.getUint8(p++),l=vlq();if(ty===0x51)tp.push([tick,(v.getUint8(p)<<16)|(v.getUint8(p+1)<<8)|v.getUint8(p+2)]);p+=l}
+      if(st===255){const ty=v.getUint8(p++),l=vlq(),s=p;if(ty===0x51)tp.push([tick,(v.getUint8(p)<<16)|(v.getUint8(p+1)<<8)|v.getUint8(p+2)]);
+        if(ty===0x03)name=dec.decode(new Uint8Array(buf,p,l)).replace(/\0+$/,"");p=s+l}
       else if(st===240||st===247){p+=vlq()}
-      else{const hi=st>>4,a=v.getUint8(p++),c=(hi===12||hi===13)?0:v.getUint8(p++);
-        if(hi===9&&c>0)ev.push({k:tick,on:1,n:a,v:c});else if(hi===8||(hi===9&&c===0))ev.push({k:tick,on:0,n:a})}}
-    p=end}
+      else{const hi=st>>4,ch=st&15,a=v.getUint8(p++),c=(hi===12||hi===13)?0:v.getUint8(p++);
+        if(hi===12)progByCh[ch]=a;
+        if(hi===9&&c>0)ev.push({k:tick,on:1,n:a,v:c,ch,t});
+        else if(hi===8||(hi===9&&c===0))ev.push({k:tick,on:0,n:a,ch,t})}}
+    p=end;raw.push({name,ev,progByCh})}
   tp.sort((a,b)=>a[0]-b[0]);
   const sec=k=>{let t=0,lk=0,q=500000;for(const[tk,tv]of tp){if(tk>=k)break;t+=(tk-lk)*q/1e6/div;lk=tk;q=tv}return t+(k-lk)*q/1e6/div};
-  ev.sort((a,b)=>a.k-b.k);const act={},out=[];
-  for(const e of ev){if(e.on)(act[e.n]=act[e.n]||[]).push(e);else if(act[e.n]&&act[e.n].length){const s=act[e.n].shift();out.push({s:sec(s.k),d:sec(e.k)-sec(s.k),n:e.n,v:s.v})}}
-  return out.sort((a,b)=>a.s-b.s);
+  const all=[];raw.forEach(tr=>tr.ev.forEach(e=>all.push(e)));
+  all.sort((a,b)=>a.k-b.k||a.on-b.on);
+  const act={}, paired=raw.map(()=>[]);
+  for(const e of all){
+    const key=e.ch+":"+e.n;
+    if(e.on)(act[key]=act[key]||[]).push(e);
+    else if(act[key]&&act[key].length){const s=act[key].shift();paired[s.t].push({s:sec(s.k),d:Math.max(0,sec(e.k)-sec(s.k)),n:e.n,v:s.v,ch:e.ch})}
+  }
+  const tracks=[];
+  raw.forEach((tr,ti)=>{
+    const groups={};
+    for(const n of paired[ti])(groups[n.ch]=groups[n.ch]||[]).push(n);
+    const chs=Object.keys(groups).map(Number).sort((a,b)=>a-b);
+    if(!chs.length)return;
+    const split=chs.length>1;
+    for(const ch of chs){
+      const notes=groups[ch].sort((a,b)=>a.s-b.s||a.n-b.n);
+      const programs=tr.progByCh[ch]!=null?[tr.progByCh[ch]]:[];
+      const name=split&&tr.name?tr.name+"（通道 "+(ch+1)+"）":tr.name;
+      const row={name,channels:[ch],programs,notes};
+      row.isDrum=isDrumTrack(row);
+      row.role=trackRole(row);
+      row.label=trackLabel(row);
+      tracks.push(row);
+    }
+  });
+  return {tracks};
+}
+function isDrumTrack(tr){
+  if((tr.channels||[]).some(c=>c===9))return true;
+  return /(drums?|percussion|perc|\bkit\b|鼓|打击)/i.test(tr.name||"");
+}
+function trackRole(tr){
+  if(tr.isDrum||isDrumTrack(tr))return "drums";
+  const s=(tr.name||"").toLowerCase();
+  const prog=tr.programs&&tr.programs.length?tr.programs[0]:-1;
+  if(/(bass|贝斯|贝司)/i.test(s)||(prog>=32&&prog<=39))return "bass";
+  if(/(guitar|guit|吉他)/i.test(s)||(prog>=24&&prog<=31))return "guitar";
+  if(/(voice|vocal|choir|vox|人声|合唱|旋律)/i.test(s)||prog===52||prog===53||prog===54||prog===85)return "voice";
+  return "other";
+}
+function trackLabel(tr){
+  const n=(tr.name||"").trim();
+  if(n)return n;
+  const p=tr.programs&&tr.programs[0];
+  if(p!=null&&GM[p])return GM[p];
+  if(tr.channels&&tr.channels.length)return "通道 "+(tr.channels[0]+1);
+  return "未命名轨道";
+}
+function defaultOpt(tr){
+  if(tr.isDrum||tr.role==="drums")return {drums:"slap"};
+  return {on:trackRole(tr)!=="bass"};
+}
+function collectPlayLists(tracks,opts){
+  const plucks=[],slaps=[];
+  tracks.forEach((tr,i)=>{
+    const o=opts[i]||defaultOpt(tr);
+    if(tr.isDrum){
+      if(o.drums==="skip")return;
+      if(o.drums==="pluck")plucks.push(...tr.notes);
+      else slaps.push(...tr.notes);
+    }else if(o.on!==false)plucks.push(...tr.notes);
+  });
+  plucks.sort((a,b)=>a.s-b.s||a.n-b.n);
+  slaps.sort((a,b)=>a.s-b.s||a.n-b.n);
+  return {plucks,slaps};
 }
 function strumOff(ns){
   const off=new Array(ns.length).fill(0),ord=ns.map((_,i)=>i).sort((a,b)=>ns[a].s-ns[b].s||ns[a].n-ns[b].n);let i=0;
@@ -154,27 +272,277 @@ function strumOff(ns){
     const sz=j-i+1,step=sz>=3?0.03:0.025;if(sz>=2)for(let r=0;r<sz;r++)off[ord[i+r]]=r*step;i=j+1}
   return off;
 }
-function setNotes(ns){midiNotes=ns;const end=ns.length?ns[ns.length-1].s:0;$("st").textContent="已载入 "+ns.length+" 个音符，约 "+Math.round(end)+" 秒"}
-$("demo").onclick=()=>{try{const b=atob(MIDI_B64),u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);setNotes(parseMidi(u.buffer))}catch(e){$("st").textContent="载入失败："+e.message}};
-$("file").onchange=async e=>{const f=e.target.files[0];if(!f)return;try{setNotes(parseMidi(await f.arrayBuffer()))}catch(err){$("st").textContent="载入失败："+err.message}};
-function stopMidi(){srcs.forEach(s=>{try{s.stop()}catch(e){}});srcs=[];if(pg){pg.disconnect();pg=null}clearInterval(timer)}
-$("stop").onclick=()=>{stopMidi();if(midiNotes.length)$("st").textContent="已停止"};
-$("play").onclick=()=>{
-  ensure();stopMidi();const ns=midiNotes;if(!ns.length){$("st").textContent="请先载入 MIDI";return}
-  if(ns.length>800){$("st").textContent="音符太多（>800），请换短一点的文件";return}
-  $("st").textContent="渲染中…";
-  setTimeout(()=>{
-    const off=strumOff(ns),t0=ctx.currentTime+0.3,fs=ctx.sampleRate;pg=ctx.createGain();pg.gain.value=0.35;pg.connect(master);endAt=0;
-    ns.forEach((n,k)=>{
-      const s=n.s+off[k];let L=Math.min(n.d+10,8),cut=null;
-      for(let j=k+1;j<ns.length;j++)if(ns[j].n===n.n&&ns[j].s+off[j]>s){cut=ns[j].s+off[j]-s;break}
-      if(cut!==null&&cut<L)L=cut+0.04;L=Math.max(L,0.2);
-      const vel=n.v/127,y=ks(440*Math.pow(2,(n.n-69)/12),L,vel);
-      for(let i=0;i<y.length;i++){const t=i/fs;let e=t>n.d?Math.pow(10,-0.3*(t-n.d)):1;
-        if(cut!==null&&t>cut)e*=Math.max(0,1-(t-cut)/0.04);y[i]*=e*vel}
-      const src=ctx.createBufferSource();src.buffer=toBuf(y);src.connect(pg);src.start(t0+s);srcs.push(src);endAt=Math.max(endAt,t0+s+Math.min(L,6));
-    });
-    timer=setInterval(()=>{const r=endAt-ctx.currentTime;if(r<=0){clearInterval(timer);$("st").textContent="播放结束"}else $("st").textContent="播放中…"},300);
-  },40);
-};
+
+/* 拍击：移植 code/percussion.py 的经验参数（底鼓→琴箱、军鼓→面板、踩镲→闷弦） */
+const KICK={35:1,36:1},SNARE={37:1,38:1,39:1,40:1},HAT_C={42:1,44:1},HAT_O={46:1};
+const TOM={41:110,43:125,45:140,47:160,48:180,50:200};
+function mulberry32(a){return function(){let t=a+=0x6D2B79F5;t=Math.imul(t^t>>>15,t|1);t^=t+Math.imul(t^t>>>7,t|61);return((t^t>>>14)>>>0)/4294967296}}
+function biquad(x,b0,b1,b2,a1,a2){
+  const y=new Float32Array(x.length);let x1=0,x2=0,y1=0,y2=0;
+  for(let i=0;i<x.length;i++){const v=b0*x[i]+b1*x1+b2*x2-a1*y1-a2*y2;x2=x1;x1=x[i];y2=y1;y1=v;y[i]=v}
+  return y;
+}
+function butterLP(x,fc,sr){const w=Math.tan(Math.PI*Math.min(fc,sr/2-100)/sr),w2=w*w,sq=Math.SQRT2*w,c=1+sq+w2;return biquad(x,w2/c,2*w2/c,w2/c,2*(w2-1)/c,(1-sq+w2)/c)}
+function butterHP(x,fc,sr){const w=Math.tan(Math.PI*fc/sr),w2=w*w,sq=Math.SQRT2*w,c=1+sq+w2;return biquad(x,1/c,-2/c,1/c,2*(w2-1)/c,(1-sq+w2)/c)}
+function percBand(rng,n,lo,hi,sr){
+  const x=new Float32Array(n);for(let i=0;i<n;i++)x[i]=rng()*2-1;
+  const y=butterLP(butterHP(x,lo,sr),Math.min(hi,sr/2-100),sr);
+  let pk=0;for(let i=0;i<n;i++){const q=y[i]<0?-y[i]:y[i];if(q>pk)pk=q}
+  const d=pk+1e-9;for(let i=0;i<n;i++)y[i]/=d;return y;
+}
+function thump(n,f0,f1,tau,sr){
+  const y=new Float32Array(n);let ph=0;
+  for(let i=0;i<n;i++){const t=i/sr,f=f1+(f0-f1)*Math.exp(-t/0.03);ph+=f/sr;y[i]=Math.sin(2*Math.PI*ph)*Math.exp(-t/tau)}
+  return y;
+}
+function percWave(note,sr,rng){
+  const n=Math.floor(0.4*sr),y=new Float32Array(n);
+  if(KICK[note]){const a=thump(n,110,62,0.07,sr),b=percBand(rng,n,150,500,sr);for(let i=0;i<n;i++)y[i]=a[i]+0.35*b[i]*Math.exp(-(i/sr)/0.012);return y}
+  if(SNARE[note]){const a=percBand(rng,n,700,3500,sr),b=thump(n,210,170,0.035,sr);for(let i=0;i<n;i++)y[i]=0.7*a[i]*Math.exp(-(i/sr)/0.025)+0.5*b[i];return y}
+  if(HAT_C[note]){const a=percBand(rng,n,3000,9000,sr);for(let i=0;i<n;i++)y[i]=0.35*a[i]*Math.exp(-(i/sr)/0.008);return y}
+  if(HAT_O[note]){const a=percBand(rng,n,3000,9000,sr);for(let i=0;i<n;i++)y[i]=0.35*a[i]*Math.exp(-(i/sr)/0.05);return y}
+  if(TOM[note]!=null){const f=TOM[note],a=thump(n,f*1.4,f,0.10,sr);for(let i=0;i<n;i++)y[i]=0.9*a[i];return y}
+  return null;
+}
+
+const MAX_FRET=20,GROUP_TOL=0.05;
+function foldMidi(n){
+  const lo=OPEN[0],hi=OPEN[5]+MAX_FRET;let m=n;
+  while(m>hi)m-=12;while(m<lo)m+=12;return m;
+}
+function playableOn(n){
+  const opts=[];
+  for(let s=0;s<6;s++){const f=n-OPEN[s];if(f>=0&&f<=MAX_FRET)opts.push({s,f})}
+  opts.sort((a,b)=>a.f-b.f||a.s-b.s);return opts;
+}
+function fretSpan(chosen){
+  const p=chosen.filter(c=>c.f>0).map(c=>c.f);
+  return p.length?Math.max.apply(null,p)-Math.min.apply(null,p):0;
+}
+function assignFingerings(plucks){
+  const place=new Array(plucks.length).fill(null);
+  let skipped=0,folded=0;
+  const prevF=[null,null,null,null,null,null];
+  let i=0,n=plucks.length;
+  while(i<n){
+    const t0=plucks[i].s;let j=i;
+    while(j+1<n&&plucks[j+1].s-t0<GROUP_TOL)j++;
+    let g=[];
+    for(let k=i;k<=j;k++){
+      const raw=plucks[k].n,midi=foldMidi(raw);
+      if(midi!==raw)folded++;
+      const opts=playableOn(midi);
+      if(!opts.length){skipped++;continue}
+      g.push({k,midi,v:plucks[k].v,opts});
+    }
+    while(g.length>6){
+      const byP=g.slice().sort((a,b)=>a.midi-b.midi);
+      const lo=byP[0],hi=byP[byP.length-1];
+      const mid=g.filter(x=>x!==lo&&x!==hi),cand=mid.length?mid:g;
+      let drop=cand[0];
+      for(const x of cand)if(x.v<drop.v||(x.v===drop.v&&Math.abs(x.midi-60)>Math.abs(drop.midi-60)))drop=x;
+      skipped++;g=g.filter(x=>x!==drop);
+    }
+    let best=null;
+    function dfs(ix,used,chosen,cost){
+      if(best!=null&&cost>=best.cost)return;
+      if(ix===g.length){
+        const span=fretSpan(chosen),total=cost+10*Math.max(0,span-4)+(span>5?60:0);
+        if(best==null||total<best.cost)best={cost:total,chosen:chosen.slice()};
+        return;
+      }
+      for(const o of g[ix].opts){
+        if(used[o.s])continue;
+        let c=cost+0.4*o.f+(o.f===0?-2:0);
+        if(prevF[o.s]!=null)c+=1.5*Math.abs(o.f-prevF[o.s])/12;
+        used[o.s]=1;chosen.push({s:o.s,f:o.f,midi:g[ix].midi,k:g[ix].k});
+        dfs(ix+1,used,chosen,c);
+        chosen.pop();used[o.s]=0;
+      }
+    }
+    if(g.length)dfs(0,[],[],0);
+    let chosen=best?best.chosen:null;
+    if(g.length&&!chosen){
+      chosen=[];const used={};
+      const order=g.slice().sort((a,b)=>a.opts[0].f-b.opts[0].f);
+      for(const x of order){
+        const o=x.opts.find(o=>!used[o.s]);
+        if(!o){skipped++;continue}
+        used[o.s]=1;chosen.push({s:o.s,f:o.f,midi:x.midi,k:x.k});
+      }
+    }
+    if(chosen){
+      for(const c of chosen){place[c.k]={s:c.s,f:c.f,n:c.midi};prevF[c.s]=c.f}
+    }
+    i=j+1;
+  }
+  return {place,skipped,folded};
+}
+
+function loadStatus(plucks,slaps){
+  const end=Math.max(0,...plucks.map(n=>n.s+n.d),...slaps.map(n=>n.s));
+  let msg="已载入 "+plucks.length+" 个拨弦";
+  if(slaps.length)msg+=" + "+slaps.length+" 个拍击";
+  if(!plucks.length&&!slaps.length)msg="已载入，但当前没有可播放的轨道";
+  else{
+    msg+="，约 "+Math.round(end)+" 秒";
+    if(plucks.length){
+      const a=assignFingerings(plucks);
+      if(a.skipped)msg+="（有 "+a.skipped+" 个音无法分配到六根弦）";
+    }
+  }
+  return msg;
+}
+function currentLists(){return midiDoc?collectPlayLists(midiDoc.tracks,trackOpts):{plucks:[],slaps:[]}}
+function updateLoadStatus(){$("st").textContent=loadStatus(currentLists().plucks,currentLists().slaps)}
+function renderTrackUI(){
+  const box=$("tracks"),wrap=$("trackBox");
+  box.innerHTML="";
+  if(!midiDoc||!midiDoc.tracks.length){wrap.classList.remove("show");return}
+  wrap.classList.add("show");
+  midiDoc.tracks.forEach((tr,i)=>{
+    const row=document.createElement("div");row.className="tr";
+    const lab=document.createElement("label");lab.className="tk";
+    if(tr.isDrum){
+      const sel=document.createElement("select");sel.className="drm";
+      [["slap","拍击"],["skip","去掉"],["pluck","拨弦"]].forEach(([v,t])=>{const o=document.createElement("option");o.value=v;o.textContent=t;if((trackOpts[i]||defaultOpt(tr)).drums===v)o.selected=true;sel.appendChild(o)});
+      sel.onchange=()=>{trackOpts[i]={drums:sel.value};if(playing)$("st").textContent="选择将于下次播放生效";else updateLoadStatus()};
+      const nm=document.createElement("span");nm.className="nm";nm.textContent=tr.label;
+      lab.appendChild(nm);row.appendChild(lab);row.appendChild(sel);
+    }else{
+      const ck=document.createElement("input");ck.type="checkbox";ck.checked=(trackOpts[i]||defaultOpt(tr)).on!==false;
+      ck.onchange=()=>{trackOpts[i]={on:ck.checked};if(playing)$("st").textContent="选择将于下次播放生效";else updateLoadStatus()};
+      const nm=document.createElement("span");nm.className="nm";nm.textContent=tr.label;
+      lab.appendChild(ck);lab.appendChild(nm);row.appendChild(lab);
+    }
+    const ct=document.createElement("span");ct.className="ct";ct.textContent=tr.notes.length+" 音";
+    row.appendChild(ct);box.appendChild(row);
+  });
+}
+function setSong(doc){
+  stopMidi();
+  midiDoc=doc;
+  trackOpts=(doc.tracks||[]).map(defaultOpt);
+  renderTrackUI();
+  updateLoadStatus();
+}
+
+function slapName(n){
+  if(KICK[n])return "拍击琴箱";
+  if(SNARE[n])return "拍击面板";
+  if(HAT_C[n]||HAT_O[n])return "闷音拍击";
+  if(TOM[n]!=null)return "拍击面板";
+  return "拍击琴身";
+}
+function flashBody(note){
+  const el=$("bodyHit");if(!el)return;
+  $("bodyMsg").textContent=slapName(note);
+  el.classList.remove("hit");void el.offsetWidth;el.classList.add("hit");
+  if(flashBody._t)clearTimeout(flashBody._t);
+  flashBody._t=setTimeout(()=>{el.classList.remove("hit");if($("bodyMsg"))$("bodyMsg").textContent=""},500);
+}
+function playSlap(note,vel,when,rng){
+  const y=percWave(note,ctx.sampleRate,rng);if(!y)return false;
+  for(let i=0;i<y.length;i++)y[i]*=vel/127*0.5;
+  const src=ctx.createBufferSource(),g=ctx.createGain();
+  g.gain.value=0.35;src.buffer=toBuf(y);src.connect(g);g.connect(master);
+  src.start(when);srcs.push(src);
+  src.onended=()=>{const i=srcs.indexOf(src);if(i>=0)srcs.splice(i,1)};
+  const g0=playGen;
+  setTimeout(()=>{if(g0===playGen)flashBody(note)},Math.max(0,(when-ctx.currentTime)*1000));
+  endAt=Math.max(endAt,when+0.4);
+  return true;
+}
+function fmtTime(s){s=Math.max(0,Math.floor(s+1e-6));return Math.floor(s/60)+":"+String(s%60).padStart(2,"0")}
+
+function stopMidi(){
+  playGen++;
+  playing=false;
+  if(workTimer){clearTimeout(workTimer);workTimer=null}
+  if(timer){clearInterval(timer);timer=null}
+  srcs.forEach(s=>{try{s.stop()}catch(e){}});srcs=[];
+  if(ctx){
+    const t=ctx.currentTime;
+    for(let i=0;i<6;i++){
+      const pv=cur[i];
+      if(pv){try{pv.g.gain.setTargetAtTime(0,t,0.02);pv.s.stop(t+0.2)}catch(e){}cur[i]=null}
+    }
+  }
+  if(pg){try{pg.disconnect()}catch(e){}pg=null}
+  if($("bodyMsg"))$("bodyMsg").textContent="";
+  const body=$("bodyHit");if(body)body.classList.remove("hit");
+  clearMidiUi();
+}
+function playMidi(){
+  ensure();stopMidi();
+  if(!midiDoc||!midiDoc.tracks.length){$("st").textContent="请先载入 MIDI";return}
+  const {plucks,slaps}=collectPlayLists(midiDoc.tracks,trackOpts);
+  if(!plucks.length&&!slaps.length){$("st").textContent="请先勾选要播放的轨道";return}
+  const off=strumOff(plucks);
+  const fing=assignFingerings(plucks);
+  const evs=[];
+  plucks.forEach((n,k)=>evs.push({kind:"pluck",s:n.s+off[k],n,p:fing.place[k]}));
+  slaps.forEach(n=>evs.push({kind:"slap",s:n.s,n}));
+  evs.sort((a,b)=>a.s-b.s||(a.kind==="slap"?-1:1)||a.n.n-b.n.n);
+  const gen=++playGen,LOOK=0.15,rng=mulberry32(1);
+  const songEnd=evs.length?evs[evs.length-1].s:0;
+  let next=0,lastHit="",finished=false;
+  const t0=ctx.currentTime+0.08;
+  endAt=t0+songEnd+2.2;playing=true;
+  for(let i=0;i<6;i++)refreshString(i);
+  const skipMsg=fing.skipped?("（有 "+fing.skipped+" 个音无法分配到六根弦）"):"";
+  const skipUntil=performance.now()+4000;
+  function finish(){
+    if(finished||gen!==playGen)return;
+    finished=true;playing=false;
+    if(workTimer){clearTimeout(workTimer);workTimer=null}
+    if(timer){clearInterval(timer);timer=null}
+    clearMidiUi();
+    $("st").textContent="播放结束"+(skipMsg||"");
+  }
+  function statusLine(){
+    if(gen!==playGen)return;
+    const now=ctx.currentTime,score=now-t0;
+    if(next>=evs.length&&now>=endAt){finish();return}
+    let msg="播放中 "+fmtTime(score)+" / "+fmtTime(songEnd);
+    if(lastHit)msg+=" · "+lastHit;
+    if(skipMsg&&performance.now()<skipUntil)msg+=skipMsg;
+    $("st").textContent=msg;
+  }
+  function fire(ev){
+    const when=t0+ev.s,now=ctx.currentTime;
+    if(when<now-0.05)return;
+    const at=Math.max(when,now);
+    if(ev.kind==="pluck"){
+      if(!ev.p)return;
+      pluck(ev.p.s,ev.p.n,ev.n.v/127,at,{fret:ev.p.f,gen,onPlay:()=>{if(gen===playGen)lastHit=dispStr(ev.p.s)+" "+fretText(ev.p.f,ev.p.n)}});
+      endAt=Math.max(endAt,at+2.2);
+    }else if(playSlap(ev.n.n,ev.n.v,at,rng)){
+      const name=slapName(ev.n.n);
+      setTimeout(()=>{if(gen===playGen)lastHit=name},Math.max(0,(at-ctx.currentTime)*1000));
+    }
+  }
+  function pump(){
+    if(gen!==playGen)return;
+    const now=ctx.currentTime,score=now-t0;
+    while(next<evs.length&&evs[next].s<=score+LOOK)fire(evs[next++]);
+    statusLine();
+    if(gen!==playGen||finished)return;
+    if(next<evs.length){
+      const waitMs=Math.max(8,Math.min(80,(t0+evs[next].s-LOOK-now)*1000));
+      workTimer=setTimeout(pump,waitMs);
+    }else if(now<endAt)workTimer=setTimeout(pump,120);
+    else finish();
+  }
+  $("st").textContent="播放中…"+(skipMsg||"");
+  pump();
+  timer=setInterval(()=>{if(gen===playGen)statusLine()},250);
+}
+
+$("demo").onclick=()=>{try{const b=atob(MIDI_B64),u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);setSong(parseMidi(u.buffer))}catch(e){$("st").textContent="载入失败："+e.message}};
+$("file").onchange=async e=>{const f=e.target.files[0];if(!f)return;try{setSong(parseMidi(await f.arrayBuffer()))}catch(err){$("st").textContent="载入失败："+err.message}};
+$("stop").onclick=()=>{stopMidi();if(midiDoc)$("st").textContent="已停止"};
+$("play").onclick=playMidi;
+
+window.GuitarSynth={parseMidi,isDrumTrack,trackRole,trackLabel,defaultOpt,collectPlayLists,strumOff,percWave,loadStatus,playMidi,stopMidi,setSong,assignFingerings,foldMidi,playableOn,fretSpan,MAX_FRET,OPEN,pluck,flash,flashBody,slapName};
 </script></body></html>
