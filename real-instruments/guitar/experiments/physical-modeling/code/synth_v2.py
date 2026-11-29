@@ -12,18 +12,28 @@
 import argparse
 import numpy as np
 import mido
-from scipy.signal import lfilter, iirpeak
+from scipy.signal import lfilter, iirpeak, freqz
 from scipy.io import wavfile
 
 FS = 44100
+
+# 箱体两主模态 (Hz, Q, 相对 60–1200 Hz 中位的凸起 dB)
+# 来自 Mores 65 把吉他实测冲激响应（CC BY 4.0），见 analysis/mores_body_modes.py
+BODY_MODES = ((101.0, 20.0, 11.8), (201.0, 15.0, 16.8))
+
+# 标准调弦 E2 A2 D3 G3 B3 E4
+TUNING = (40, 45, 50, 55, 59, 64)
+MAX_FRET = 19
 
 
 def hz(n):
     return 440.0 * 2 ** ((n - 69) / 12)
 
 
-def pluck(freq, dur, rate_db=9.0, vel=0.8, pick_pos=0.15, seed=None):
-    """单个拨弦音。rate_db: 基频衰减速度(dB/秒)；vel: 0~1，越大音头越亮。"""
+def pluck(freq, dur, rate_db=9.0, vel=0.8, pick_pos=0.15, seed=None, dark=0.0):
+    """单个拨弦音。rate_db: 基频衰减速度(dB/秒)；vel: 0~1，越大音头越亮。
+    dark: 额外的高频衰减(0~1)，拨弦位置靠琴桥、粗弦、指甲薄都会更亮/更暗，用它微调。
+    """
     rng = np.random.default_rng(seed)
     D = FS / freq - 0.5                 # 总延迟 = N + 0.5(两点平均) + d(全通)
     N = int(D - 0.5)
@@ -32,7 +42,7 @@ def pluck(freq, dur, rate_db=9.0, vel=0.8, pick_pos=0.15, seed=None):
     g = min(10 ** (-rate_db / (20 * freq)), 0.99995)   # 每圈增益 ← dB/秒
 
     exc = rng.uniform(-1, 1, N + 2)
-    a_lp = 0.1 + 0.7 * (1 - vel)                        # 轻拨 → 低通更强 → 更暗
+    a_lp = np.clip(0.1 + 0.7 * (1 - vel) + dark, 0.0, 0.92)   # 轻拨/粗弦 → 低通更强 → 更暗
     exc = lfilter([1 - a_lp], [1, -a_lp], exc)
     p = max(1, int(pick_pos * N))
     exc = exc - np.concatenate([np.zeros(p), exc[:-p]])
@@ -77,13 +87,51 @@ def strum_offsets(notes, step2=0.025, step3=0.030, tol=0.008):
     return off
 
 
-def body(y):
-    """简易箱体共鸣: ~100Hz(空气腔) + ~215Hz(面板)。"""
+def body(y, modes=BODY_MODES):
+    """箱体共鸣。
+
+    modes = ((Hz, Q, 凸起dB), ...)，凸起是相对 60–1200 Hz 中位谱的高度。
+    默认值来自 Mores 在 Zenodo 公开的 65 把古典/弗拉门戈吉他实测冲激响应
+    （力→声压，近场麦三通道平均，取 10–90 分位的中位；见 analysis/mores_body_modes.py）：
+        空气腔（亥姆霍兹） 101 Hz / Q 20 / +11.8 dB
+        面板主模态         201 Hz / Q 15 / +16.8 dB
+    modes=None → 旧的硬编码版（100/215 Hz，+2.6/+2.0 dB，Q 6/8）。
+    那版是 v2 历史产物的一部分，`analysis/verify_reference.py` 靠它复现旧录音，别删。
+    """
+    if modes is None:                                   # 旧版：只叠一点峰，增益靠手调
+        out = y.copy()
+        for f0, q, g in [(100, 6, 0.35), (215, 8, 0.25)]:
+            b, a = iirpeak(f0, q, fs=FS)
+            out += g * lfilter(b, a, y)
+        return out
+
     out = y.copy()
-    for f0, q, g in [(100, 6, 0.35), (215, 8, 0.25)]:
+    for f0, q, gdb in modes:
         b, a = iirpeak(f0, q, fs=FS)
-        out += g * lfilter(b, a, y)
-    return out
+        out += (10 ** (gdb / 20) - 1) * lfilter(b, a, y)  # 峰值抬到 +gdb
+    return out / _body_median_gain(modes)                # 模态是"凸起"，不该整段变响
+
+
+def _body_median_gain(modes, lo=60.0, hi=1200.0):
+    """复合响应的 60–1200 Hz 中位增益（线性）。用于把 body() 归一成"平中带峰"。"""
+    f = np.geomspace(lo, hi, 512)
+    H = np.ones(len(f), dtype=complex)
+    for f0, q, gdb in modes:
+        b, a = iirpeak(f0, q, fs=FS)
+        _, h = freqz(b, a, worN=f, fs=FS)
+        H += (10 ** (gdb / 20) - 1) * h
+    return float(np.median(np.abs(H)))
+
+
+def body_response(freqs):
+    """body() 的幅度响应（dB，已归一），用来核对"写进去的参数"和"实际出来的曲线"一致。"""
+    H = np.ones(len(freqs), dtype=complex)
+    for f0, q, gdb in BODY_MODES:
+        b, a = iirpeak(f0, q, fs=FS)
+        _, h = freqz(b, a, worN=freqs, fs=FS)
+        H += (10 ** (gdb / 20) - 1) * h
+    mag = np.abs(H) / _body_median_gain(BODY_MODES)
+    return 20 * np.log10(np.maximum(mag, 1e-12))
 
 
 def apply_eq(y, eq):
@@ -94,9 +142,27 @@ def apply_eq(y, eq):
     return np.fft.irfft(Y * 10 ** (g / 20), len(y))
 
 
+def finger_tweak(st, fr):
+    """弦/品 → (衰减倍率, 变暗量)。三条粗略但方向明确的物理事实：
+    - 空弦靠琴枕，能量从琴枕漏得少，延音长；
+    - 越往高把位弦越短、按得越实，衰得越快；
+    - 粗弦（6/5/4 弦）本身高频少，听感更暗。
+    """
+    thick = (5 - st) / 5.0                    # 0 = 6 弦（粗），1 = 1 弦（细）
+    rate = 1.0 + 0.008 * fr
+    if fr == 0:
+        rate *= 0.88
+    return rate, 0.05 * (1 - thick)
+
+
 def render(notes, rate0=5.5, alpha=0.3, release=10.0, max_ring=8.0,
-           strum=True, step2=0.025, step3=0.030, restrike_fade=0.04, body_on=True, eq=None):
+           strum=True, step2=0.025, step3=0.030, restrike_fade=0.04, body_on=True, eq=None,
+           body_modes=BODY_MODES, fingers=None):
+    """notes: [(起始, 时值, 音高, 力度)]，fingers: 与 notes 同序的 (弦, 品, 跨度) 或 None。"""
     notes = sorted(notes)
+    if fingers is not None and len(fingers) != len(notes):
+        raise ValueError(f"fingers 有 {len(fingers)} 条，notes 有 {len(notes)} 条，必须一一对应"
+                         "（调用方要按与 sorted(notes) 相同的键排序）")
     off = strum_offsets(notes, step2, step3) if strum else [0.0] * len(notes)
     starts = [n[0] + o for n, o in zip(notes, off)]
     total = max(s + d for s, (_, d, _, _) in zip(starts, notes)) + release + 1.5
@@ -113,8 +179,13 @@ def render(notes, rate0=5.5, alpha=0.3, release=10.0, max_ring=8.0,
             L = cut + restrike_fade
         L = max(L, 0.2)
         vel = v / 127.0
-        y = pluck(f0, L, rate_db=rate0 * (f0 / 260.0) ** alpha, vel=vel,
-                  seed=n * 7 + int(s * 100))
+        rate = rate0 * (f0 / 260.0) ** alpha
+        dark = 0.0
+        if fingers is not None:
+            st, fr, _span = fingers[k]
+            scale, dark = finger_tweak(st, fr)
+            rate *= scale
+        y = pluck(f0, L, rate_db=rate, vel=vel, seed=n * 7 + int(s * 100), dark=dark)
         t = np.arange(len(y)) / FS
         env = np.ones(len(y))
         late = t > d                                  # 音符结束后按 release 淡出(-60dB)
@@ -126,7 +197,7 @@ def render(notes, rate0=5.5, alpha=0.3, release=10.0, max_ring=8.0,
         i = int(s * FS)
         out[i : i + len(y)] += y[: len(out) - i]
     if body_on:
-        out = body(out)
+        out = body(out, body_modes)
     if eq is not None:
         out = apply_eq(out, eq)
     return out / np.max(np.abs(out)) * 0.9
@@ -144,10 +215,39 @@ if __name__ == "__main__":
     ap.add_argument("--strum3", type=float, default=0.030)
     ap.add_argument("--no-strum", action="store_true")
     ap.add_argument("--eq", help="音色匹配 EQ 的 json（由 analysis/calibrate_eq.py 生成）")
+    ap.add_argument("--body", choices=("modal", "legacy", "off"), default="modal",
+                    help="箱体：modal=实测模态(默认) / legacy=旧硬编码 / off=不叠加")
+    ap.add_argument("--fold", action="store_true", help="把超出吉他音域的音按八度折回")
+    ap.add_argument("--fingering", action="store_true",
+                    help="折返 + 弦/品分配 + 不可弹和弦压薄，并按弦/品微调音色")
     a = ap.parse_args()
+
     import json
+    import fingering as FG
     eq = json.load(open(a.eq)) if a.eq else None
-    audio = render(read_notes(a.midi_in, a.speed), a.rate0, a.alpha, a.release,
-                   strum=not a.no_strum, step2=a.strum2, step3=a.strum3, eq=eq)
+    notes = read_notes(a.midi_in, a.speed)
+
+    fingers = None
+    if a.fingering:
+        out, rep = FG.adapt(notes, fold=True)
+        out.sort(key=lambda x: (x[0], x[1], x[2], x[3]))   # 必须与 sorted(notes) 同键，否则手指对不上
+        notes = [(s, d, n, v) for s, d, n, v, *_ in out]
+        fingers = [(st, fr, sp) for *_, st, fr, sp, _ok in out]
+        print(f"指法：{rep['groups']} 个和弦组，可弹 {rep['playable']}，"
+              f"折返 {rep['folded']} 个音，压薄丢掉 {rep['dropped']} 个")
+    elif a.fold:
+        folded = 0
+        new = []
+        for s, d, n, v in notes:
+            n2, sh = FG.fold_range(n)
+            folded += 1 if sh else 0
+            new.append((s, d, n2, v))
+        notes = new
+        print(f"音域折返：{folded} 个音")
+
+    body_modes = {"modal": BODY_MODES, "legacy": None, "off": None}[a.body]
+    audio = render(notes, a.rate0, a.alpha, a.release,
+                   strum=not a.no_strum, step2=a.strum2, step3=a.strum3, eq=eq,
+                   body_modes=body_modes, body_on=a.body != "off", fingers=fingers)
     wavfile.write(a.wav_out, FS, (audio * 32767).astype(np.int16))
     print(f"→ {a.wav_out} ({len(audio) / FS:.1f} 秒)")

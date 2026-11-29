@@ -82,11 +82,15 @@ def third_octave(y, fs, centers):
 
 
 def check_eq() -> bool:
-    """用原版重算 EQ 曲线，与仓库里存的那份比。"""
+    """用原版重算 EQ 曲线，与仓库里存的那份比。
+
+    注意 body_modes=None：存下来的 eq_profile_renyuwan.json 是**旧硬编码箱体**时代的产物，
+    要复现它必须用同一版 body。换成实测模态后的新曲线在 eq_profile_renyuwan_v3.json。
+    """
     centers = 63 * 2 ** (np.arange(0, 22) / 3)
     centers = centers[centers < 10000]
     fs, ref = load(str(AD / "renyuwan_orig.wav"))
-    syn = S.render(S.read_notes(str(MID)))
+    syn = S.render(S.read_notes(str(MID)), body_modes=None)
     a = third_octave(ref, fs, centers)
     b = third_octave(syn, S.FS, centers)
     g = 10 * np.log10((a / a.sum()) / (b / b.sum()))
