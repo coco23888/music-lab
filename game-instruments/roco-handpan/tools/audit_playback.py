@@ -16,6 +16,20 @@ from playwright.sync_api import sync_playwright
 ROOT = Path(__file__).resolve().parents[1]
 
 
+def git_show(ref, rel):
+    """取某个修订里的文件内容。并入 MusicResearch 后本目录不再是仓库根，
+    新提交要加路径前缀；归档库 rocom-handpan 里的老提交仍在原路径。两种都试。"""
+    prefix = subprocess.check_output(['git', 'rev-parse', '--show-prefix'], cwd=ROOT, text=True).strip()
+    last = None
+    for path in (prefix + rel, rel):
+        try:
+            return subprocess.check_output(['git', 'show', f'{ref}:{path}'], cwd=ROOT).decode('utf-8')
+        except subprocess.CalledProcessError as e:
+            last = e
+    raise SystemExit(f'找不到 {ref}:{rel}。老提交要先从归档库取：\n'
+                     '  git fetch https://github.com/coco23888/rocom-handpan.git main:refs/remotes/archive/main') from last
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('--label', default='current')
@@ -35,7 +49,7 @@ def main():
         page.goto(f'http://127.0.0.1:{server.server_port}/')
         page.wait_for_function('window.HandpanAudio && window.HandpanMidi && window.HandpanFit')
         if args.engine_ref:
-            page.evaluate(subprocess.check_output(['git', 'show', args.engine_ref + ':web/audio.js'], cwd=ROOT).decode('utf-8'))
+            page.evaluate(git_show(args.engine_ref, 'web/audio.js'))
         for name, file in [('rocomusic', '53f89596-c009-47a2-bcb7-ea19fc496e29'), ('transkun', 'chengnan-tk'), ('muscriptor', 'chengnan-ms')]:
             for verb in [0, 0.12]:
                 result = page.evaluate('''async ({file, verb}) => {

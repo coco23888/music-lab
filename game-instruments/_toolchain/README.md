@@ -10,7 +10,7 @@
 | PAK 解包 → 原始资产（含 `WwiseAudio/Android/*.bnk`） | `F:/Test/roco-lua/RocoClientToolkit/tools/pak/s4` | 含密钥与 CUE4Parse 依赖，跟着游戏版本换代（quickbms→cue4parse→s4），是**全客户端通用**能力，不该塞进音乐项目 |
 | `.bnk` → 事件 / RanSeq 分组 → `.wem` | **本目录 `bank_extract.py`** | 只依赖 Wwise 格式，跟客户端版本无关 |
 | `.wem` → `.wav`/`.mp3` | **本目录 `decode.py`** + 自带 vgmstream | 同上 |
-| 音高/音名索引、出谱、播放、网页、APP | `roco-handpan/`（各乐器仓库自己） | 属于"怎么用这些采样"，各乐器不同 |
+| 音高/音名索引、出谱、播放、网页、APP | `roco-handpan/`（各乐器目录自己） | 属于"怎么用这些采样"，各乐器不同 |
 
 精灵叫声（`Sound` 直连、按宠物名拼事件）**不属于本目录**，留在
 `quickbms/精灵声音/` 与 `模型加载测试/exporter`（C# 版 `AudioExport.cs`）。

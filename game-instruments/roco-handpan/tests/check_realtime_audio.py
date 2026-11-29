@@ -13,6 +13,23 @@ ROOT=Path(__file__).resolve().parents[1]
 OUT=ROOT/'out'/'audio-audit'
 
 
+def git_show(ref, rel):
+    """取某个修订里的文件内容。
+
+    2026-11-29 并入 MusicResearch 后本目录不再是仓库根，新提交里的路径要加前缀；
+    而归档库 rocom-handpan 里的老提交（如 93ff186）仍在原路径。两种都试。
+    """
+    prefix=subprocess.check_output(['git','rev-parse','--show-prefix'],cwd=ROOT,text=True).strip()
+    last=None
+    for path in (prefix+rel, rel):
+        try:
+            return subprocess.check_output(['git','show',f'{ref}:{path}'],cwd=ROOT).decode('utf-8')
+        except subprocess.CalledProcessError as e:
+            last=e
+    raise SystemExit(f'找不到 {ref}:{rel}。老提交要先从归档库取：\n'
+                     '  git fetch https://github.com/coco23888/rocom-handpan.git main:refs/remotes/archive/main') from last
+
+
 def main():
     ap=argparse.ArgumentParser()
     ap.add_argument('--online',action='store_true')
@@ -42,7 +59,7 @@ def main():
             page.evaluate('()=>{window.AfterAudio=HandpanAudio;window.AfterSheet=HandpanSheet}')
             if not args.online:
                 def baseline_file(name):
-                    return subprocess.check_output(['git', 'show', f'{args.baseline_ref}:web/{name}'], cwd=ROOT).decode('utf-8')
+                    return git_show(args.baseline_ref, 'web/' + name)
                 page.evaluate(baseline_file('audio.js'))
                 page.evaluate('()=>{window.BeforeAudio=HandpanAudio;window.HandpanAudio=AfterAudio}')
                 page.evaluate(baseline_file('sheet.js'))

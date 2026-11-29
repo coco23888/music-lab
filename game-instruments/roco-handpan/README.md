@@ -29,12 +29,15 @@
 
 ## 仓库与多机开发
 
-这个目录是**独立私有仓库**，2026-11-29 迁到 `F:/Test/MusicResearch/game-instruments/roco-handpan`，
+这个目录 2026-11-29 已并入上层研究仓 `MusicResearch`（`https://github.com/coco23888/music-lab`，私有），
 与同级 `../_toolchain/`（bank 解析 + wem 解码）配套使用：
 
-- 远程：`https://github.com/coco23888/rocom-handpan`（私有）
-- 换机器：`git clone` 后 `cd web && py -3.13 serve.py` 就能跑，网页**不依赖任何 npm 包**
+- **历史**：2026-11-29 之前那 69 条提交在已归档的旧库 `https://github.com/coco23888/rocom-handpan`（只读）。
+  审计脚本要拿老提交当基线（`tools/audit_playback.py --engine-ref`、`tests/check_realtime_audio.py --baseline-ref`）时，
+  先把归档库的提交取到本地：`git fetch https://github.com/coco23888/rocom-handpan.git main:refs/remotes/archive/main`
+- 换机器：`git clone` 整个 `MusicResearch` 后 `cd game-instruments/roco-handpan/web && py -3.13 serve.py` 就能跑，网页**不依赖任何 npm 包**
 - 依赖：Python 3.13（只有 `librosa` 扒音频要装依赖）；Node 18+ 仅用于 `web/tools/check_*.mjs` 自检
+- 转录模型与 venv 在仓库外：`F:/Test/tools/transcribe/`，由 `TRANSCRIBE_HOME` 指向（见 `lab/README.md`）
 - **不进库**（可重生成或涉及版权）：
   `dist/`（APK 走 Release）、`android/app/build/`、`web/tools/_shots/`、
   `lab/_weights/` 与 `lab/*/.venv/`、`server/_private/`、`web/experimental/`（完整曲库包）
