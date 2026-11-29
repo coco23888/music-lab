@@ -86,7 +86,8 @@ details.tip ul{margin:8px 0 0;padding:10px 12px 10px 28px;background:var(--bg);b
 <li>鼓通道在三档之间选：拍击琴身 / 去掉 / 当拨弦。拍击音量拉到 0 即关闭。</li>
 <li>没声音请查手机静音开关与音量。音色是近似匹配。</li></ul></details>
 <section><h2>① 选和弦（决定每根弦按哪个品）</h2><div class="chips" id="chords"></div>
-<div class="row"><label>变调夹 <select id="capo"></select></label><label>力度 <input type="range" id="vel" min="25" max="127" value="90"></label></div>
+<div class="chips" id="extra"></div>
+<div class="row"><label>调 <select id="keySel"></select></label><label>变调夹 <select id="capo"></select></label><label>力度 <input type="range" id="vel" min="25" max="127" value="90"></label></div>
 <div id="cs"></div>
 <div id="board"></div>
 <div class="lg"><span><i></i>按品</span><span><i class="o"></i>空弦</span><span><i class="b"></i>变调夹</span><span>亮行=正在拨的弦</span></div>
@@ -108,12 +109,27 @@ const OPEN=[40,45,50,55,59,64],TH=[3.6,3.1,2.5,1.9,1.5,1.2];
 const NF=16,MARK={0:1,3:1,5:1,7:1,9:1,12:1,15:1};
 const NN=["C","C♯","D","D♯","E","F","F♯","G","G♯","A","A♯","B"];
 const nm=m=>NN[m%12]+(Math.floor(m/12)-1);
-const CH={"C":[-1,3,2,0,1,0],"G":[3,2,0,0,0,3],"D":[-1,-1,0,2,3,2],"Em":[0,2,2,0,0,0],"Am":[-1,0,2,2,1,0],"E":[0,2,2,1,0,0],"A":[-1,0,2,2,2,0],"Dm":[-1,-1,0,2,3,1],"F":[1,3,3,2,1,1],"G7":[3,2,0,0,0,1],"Am7":[-1,0,2,0,1,0],"Cmaj7":[-1,3,2,0,0,0],"空弦":[0,0,0,0,0,0]};
+/* 和弦型：6 根弦（低 E→高 e）按第几品，-1=不弹。对应 docs/和弦速查表.jpg
+   只有"全部实按品"的型才能整体上移（横按平移）；含空弦/闷弦的型只按原位。 */
+const SHAPES={
+ "C":[-1,3,2,0,1,0],"Dm":[-1,-1,0,2,3,1],"Em":[0,2,2,0,0,0],"F":[1,3,3,2,1,1],"G":[3,2,0,0,0,3],"Am":[-1,0,2,2,1,0],
+ "D":[-1,-1,0,2,3,2],"F#m":[2,4,4,2,2,2],"A":[-1,0,2,2,2,0],"Bm":[-1,2,4,4,3,2],
+ "E":[0,2,2,1,0,0],"G#m":[4,6,6,4,4,4],"B":[-1,2,4,4,4,2],"C#m":[-1,4,6,6,5,4],
+ "Gm":[3,5,5,3,3,3],"Bb":[-1,1,3,3,3,1],"D#m":[-1,6,8,8,7,6],"F#":[2,4,4,3,2,2]};
+/* 调 → 六个级数（Ⅰ Ⅱm Ⅲm Ⅳ Ⅴ Ⅵm），与速查表七行一一对应 */
+const KEYCHORDS={"C":["C","Dm","Em","F","G","Am"],"D":["D","Em","F#m","G","A","Bm"],
+ "E":["E","F#m","G#m","A","B","C#m"],"F":["F","Gm","Am","Bb","C","Dm"],
+ "G":["G","Am","Bm","C","D","Em"],"A":["A","Bm","C#m","D","E","F#m"],
+ "B":["B","C#m","D#m","E","F#","G#m"]};
+const EXTRA={"G7":[3,2,0,0,0,1],"Am7":[-1,0,2,0,1,0],"Cmaj7":[-1,3,2,0,0,0],"空弦":[0,0,0,0,0,0]};
+const CH=Object.assign({},SHAPES,EXTRA);
+const pretty=n=>n.replace(/#/g,"♯").replace(/b/g,"♭");
+const PCN=["C","C♯","D","D♯","E","F","F♯","G","G♯","A","A♯","B"];
 const MIDI_B64="TVRoZAAAAAYAAQACAeBNVHJrAAAACwD/UQMPQ8EA/y8ATVRyawAAAxwA/wMPYWNvdXN0aWMgZ3VpdGFyAMAYAP9RAw9DwYNgkD9kgTSAPwAAkEFkPIBBAACQM2QAQ2SBcIAzAABDAACQP2QAQ2SCaIA/AABDAACQQ2R4gEMAAJBBZIE0gEEAAJBDZDyAQwAAkDVkADxkAEFkAERkhwSANQAAPAAAQQAARAAAkEZkPIBGAACQLmQARmSBcIBGAACQRmSBcIBGAACQQWSBcIBBAACQQ2SBNIBDAACQRGQ8gC4AAEQAAJAzZAA6ZAA/ZABDZINggDMAADoAAD8AAEMAAJAyZABBZIFwgEEAAJBDZIFwgDIAAEMAAJAwZAA8ZAA/ZIRYgDwAAD8AAJA/ZHiAPwAAkDxkgTSAPAAAkD9kPIAwAAA/AACQLGQAOGQAPGQAQWSFUIA8AABBAACQQ2SBcIAsAAA4AABDAACQM2QAOmQAP2SBcIA6AAA/AACQP2QAQ2SBcIA/AABDAACQRGR4gEQAAJBGZIMkgDMAAEYAAJAuZAA1ZAA6ZABBZIUUgDUAADoAAEEAAJBDZIE0gEMAAJBEZDyALgAARAAAkDNkAEZkgXCARgAAkDdkAEZkgXCANwAARgAAkDpkAEZkgXCAOgAARgAAkEhkgTSASAAAkEpkPIAzAABKAACQM2QAOmQAP2QARmSFUIAzAAA6AAA/AABGAACQSGSBNIBIAACQSmQ8gEoAAJA1ZABLZIFwgEsAAJBGZIFwgEYAAJBGZIFwgEYAAJBEZHiARAAAkEZkPIBGAACQRGQ8gDUAAEQAAJAzZAA6ZAA/ZABDZINggDMAADoAAD8AAEMAAJBGZINggEYAAJAwZABLZIFwgDAAAEsAAJBLZIJogEsAAJBLZHiASwAAkEpkgTSASgAAkEtkPIBLAACQOGQAP2QASGSDYIA4AAA/AABIAACQTWSDYIBNAACQOmQAS2SBcIA6AABLAACQSmSBcIBKAACQSGR4gEgAAJBKZIFwgEoAAJBLZHiASwAAkDNkAEtkgmiAMwAASwAAkEZkPIBGAACQNWQ8gDUAAJBDZDyAQwAAkEtkhgyASwAA/y8A";
 const GM=["Acoustic Grand Piano","Bright Acoustic Piano","Electric Grand Piano","Honky-tonk Piano","Electric Piano 1","Electric Piano 2","Harpsichord","Clavinet","Celesta","Glockenspiel","Music Box","Vibraphone","Marimba","Xylophone","Tubular Bells","Dulcimer","Drawbar Organ","Percussive Organ","Rock Organ","Church Organ","Reed Organ","Accordion","Harmonica","Tango Accordion","Acoustic Guitar (nylon)","Acoustic Guitar (steel)","Electric Guitar (jazz)","Electric Guitar (clean)","Electric Guitar (muted)","Overdriven Guitar","Distortion Guitar","Guitar Harmonics","Acoustic Bass","Electric Bass (finger)","Electric Bass (pick)","Fretless Bass","Slap Bass 1","Slap Bass 2","Synth Bass 1","Synth Bass 2","Violin","Viola","Cello","Contrabass","Tremolo Strings","Pizzicato Strings","Orchestral Harp","Timpani","String Ensemble 1","String Ensemble 2","SynthStrings 1","SynthStrings 2","Choir Aahs","Voice Oohs","Synth Voice","Orchestra Hit","Trumpet","Trombone","Tuba","Muted Trumpet","French Horn","Brass Section","SynthBrass 1","SynthBrass 2","Soprano Sax","Alto Sax","Tenor Sax","Baritone Sax","Oboe","English Horn","Bassoon","Clarinet","Piccolo","Flute","Recorder","Pan Flute","Blown Bottle","Shakuhachi","Whistle","Ocarina","Lead 1 (square)","Lead 2 (sawtooth)","Lead 3 (calliope)","Lead 4 (chiff)","Lead 5 (charang)","Lead 6 (voice)","Lead 7 (fifths)","Lead 8 (bass + lead)","Pad 1 (new age)","Pad 2 (warm)","Pad 3 (polysynth)","Pad 4 (choir)","Pad 5 (bowed)","Pad 6 (metallic)","Pad 7 (halo)","Pad 8 (sweep)","FX 1 (rain)","FX 2 (soundtrack)","FX 3 (crystal)","FX 4 (atmosphere)","FX 5 (brightness)","FX 6 (goblins)","FX 7 (echoes)","FX 8 (sci-fi)","Sitar","Banjo","Shamisen","Koto","Kalimba","Bag pipe","Fiddle","Shanai","Tinkle Bell","Agogo","Steel Drums","Woodblock","Taiko Drum","Melodic Tom","Synth Drum","Reverse Cymbal","Guitar Fret Noise","Breath Noise","Seashore","Bird Tweet","Telephone Ring","Helicopter","Applause","Gunshot"];
 let ctx,master,pc,chord="Am",capoSel=-1,manCapo=0,planCapo=0,mode="play",cur={},srcs=[],pg=null,endAt=0,timer=null,workTimer=null,playGen=0,playing=false;
 let midiDoc=null,trackOpts=[],midiUi=[null,null,null,null,null,null],labelTimers=[null,null,null,null,null,null];
-let held=[null,null,null,null,null,null],shown=[-1,-1,-1,-1,-1,-1],plk=[-9,-9,-9,-9,-9,-9],rowTimers=[null,null,null,null,null,null];
+let shown=[-1,-1,-1,-1,-1,-1],plk=[-9,-9,-9,-9,-9,-9],rowTimers=[null,null,null,null,null,null],grips=[];
 let lastNow="",si=0,songCs=[];
 const $=id=>document.getElementById(id);
 const hz=m=>440*Math.pow(2,(m-69)/12);
@@ -174,13 +190,12 @@ function drawBoard(capoIn){
 /* 按住的音：点停在品上，直到时值结束（不是闪一下就消失） */
 const SL=["E","A","D","G","B","e"];
 function curCapo(){return playing?planCapo:manCapo}
-function holdNote(s,absFret,durSec){
-  held[s]={f:absFret,until:ctx.currentTime+Math.max(durSec||0.5,0.35)};
-}
-function paintHeld(now){
+/* 手按在哪些弦的哪些品：fingers=[{s,f}]，f 是相对变调夹的品号 */
+function paintFingers(fingers){
   const capo=curCapo();
   for(let s=0;s<6;s++){
-    const hd=held[s],f=hd&&now<hd.until?hd.f:-1;
+    const it=fingers?fingers.find(x=>x.s===s):null;
+    const f=it?it.f+capo:-1;
     if(f===shown[s])continue;
     const row=document.querySelector('.s[data-i="'+s+'"]');if(!row)continue;
     row.querySelectorAll(".c.hold").forEach(o=>o.classList.remove("hold","open"));
@@ -190,7 +205,7 @@ function paintHeld(now){
 }
 /* 底部：当前和弦 + 六根弦各按几品（刚拨的那格高亮） */
 function paintNow(now,name){
-  const capo=curCapo();let h="<b>"+(name||(playing?"—":chord))+"</b>";
+  const capo=curCapo();let h="<b>"+pretty(name||(playing?"—":chord))+"</b>";
   for(let s=5;s>=0;s--){
     const f=playing?shown[s]:(CH[chord][s]<0?-1:CH[chord][s]+capo);
     h+="<u"+(now!=null&&now-plk[s]<0.2?' class="p"':"")+">"+SL[s]+" "+(f<0?(playing?"–":"×"):(f===capo?"空":f))+"</u>";
@@ -199,7 +214,9 @@ function paintNow(now,name){
 }
 function paintCS(){
   const c=songCs;if(!playing||!c.length)return;
-  let h="";for(let k=0;k<4&&si+k<c.length;k++)h+=(k?"<span>→ "+c[si+k].name+"</span>":"<b>"+c[si].name+"</b>");
+  let h="";
+  if(si<0){for(let k=0;k<4&&k<c.length;k++)h+="<span>→ "+pretty(c[k].name)+"</span>"}   /* 还没到第一个和弦：都当"下一个" */
+  else for(let k=0;k<4&&si+k<c.length;k++)h+=(k?"<span>→ "+pretty(c[si+k].name)+"</span>":"<b>"+pretty(c[si].name)+"</b>");
   $("cs").innerHTML=h;
 }
 function refreshString(i){
@@ -234,7 +251,7 @@ function pluck(i,midi,vel,when,meta){
   setTimeout(()=>{
     if(meta&&meta.gen!=null&&meta.gen!==playGen)return;
     flash(i);
-    if(meta&&meta.fret!=null){setMidiLabel(i,midi,meta.fret,meta.capo);holdNote(i,meta.fret+(meta.capo||0),meta.dur);if(typeof meta.onPlay==="function")meta.onPlay()}
+    if(meta&&meta.fret!=null&&typeof meta.onPlay==="function")meta.onPlay();   /* 品号统一由 #now 那行报，弦位标签只显示空弦音 */
   },Math.max(0,(when-ctx.currentTime)*1000));
 }
 function flash(i){
@@ -266,8 +283,27 @@ function pad(k){
 }
 
 /* ---- 界面 ---- */
-Object.keys(CH).forEach(k=>{const b=document.createElement("button");b.textContent=k;if(k===chord)b.className="on";
-  b.onclick=()=>{chord=k;[...$("chords").children].forEach(c=>c.className=c===b?"on":"");drawBoard();ensure();strum(1)};$("chords").appendChild(b)});
+let curKey="C";
+function setChord(k,btn){
+  chord=k;
+  document.querySelectorAll("#chords button,#extra button").forEach(c=>c.className=c===btn?"on":"");
+  drawBoard();ensure();strum(1);
+}
+function buildChords(){
+  const box=$("chords");box.innerHTML="";
+  KEYCHORDS[curKey].forEach((k,i)=>{
+    const b=document.createElement("button");b.textContent=pretty(k);b.title="第 "+(i+1)+" 级";
+    if(k===chord)b.className="on";
+    b.onclick=()=>setChord(k,b);box.appendChild(b)});
+  const box2=$("extra");box2.innerHTML="";
+  Object.keys(EXTRA).forEach(k=>{
+    const b=document.createElement("button");b.textContent=pretty(k);
+    if(k===chord)b.className="on";
+    b.onclick=()=>setChord(k,b);box2.appendChild(b)});
+}
+{const sel=$("keySel");Object.keys(KEYCHORDS).forEach(k=>{const o=document.createElement("option");o.value=k;o.textContent=k+" 调";sel.appendChild(o)});
+ sel.value=curKey;sel.onchange=()=>{curKey=sel.value;buildChords()}}
+buildChords();
 {const o=document.createElement("option");o.value=-1;o.textContent="自动";$("capo").appendChild(o);
  for(let i=0;i<=7;i++){const p=document.createElement("option");p.value=i;p.textContent=i?i+" 品":"无";$("capo").appendChild(p)}}
 $("capo").onchange=e=>{
@@ -432,35 +468,6 @@ function fretSpan(chosen){
   const p=chosen.filter(c=>c.f>0).map(c=>c.f);
   return p.length?Math.max.apply(null,p)-Math.min.apply(null,p):0;
 }
-/* 和弦估计：音级权重 + 和弦模板，只做参考（不保证与真实和弦一致） */
-const QU=[["",[0,4,7]],["m",[0,3,7]],["7",[0,4,7,10]],["maj7",[0,4,7,11]],["m7",[0,3,7,10]],["sus4",[0,5,7]],["sus2",[0,2,7]],["dim",[0,3,6]]];
-function chordOf(ns){
-  if(ns.length<2)return"";const bass=Math.min(...ns.map(x=>x.n)),w=Array(12).fill(0);
-  ns.forEach(x=>w[x.n%12]+=x.w);w[bass%12]+=0.5;
-  let best="",bs=0.9;
-  for(let r=0;r<12;r++)for(const[q,iv]of QU){
-    let sc=0,hit=0;
-    for(let pc=0;pc<12;pc++){const k=iv.indexOf((pc-r+12)%12);if(k>=0){sc+=w[pc];if(w[pc]>0)hit++}else sc-=0.7*w[pc]}
-    sc-=0.4*(iv.length-hit);if(r===bass%12)sc+=0.6;
-    if(q!==""&&q!=="m")sc-=/^(sus|dim)/.test(q)?0.55:0.25;
-    if(sc>bs){bs=sc;best=NN[r]+q}}
-  return best;
-}
-/* 每 1.2 秒切一格估计和弦，同一和弦合并；返回 [{t,name}]，t 为秒 */
-function chordTimeline(plucks){
-  if(!plucks.length)return[];
-  const W=1.2,end=Math.max(...plucks.map(n=>n.s+Math.max(n.d,0.3))),out=[];let prev="",j=0;
-  for(let a=0;a<end;a+=W){
-    const ns=[];
-    for(let k=j;k<plucks.length&&plucks[k].s<a+W;k++){
-      const x=plucks[k],e=x.s+Math.max(x.d,0.3);if(e<=a)continue;
-      ns.push({n:x.n,w:Math.min(1,Math.max(0.3,(Math.min(e,a+W)-Math.max(x.s,a))/0.6))});
-    }
-    while(j<plucks.length&&plucks[j].s+Math.max(plucks[j].d,0.3)<a)j++;
-    const nm=chordOf(ns)||prev;if(nm&&nm!==prev){out.push({t:a,name:nm});prev=nm}
-  }
-  return out;
-}
 function thinMode(plucks,m){
   if(m==="all")return plucks;
   const K={play:6,duet:2,mel:1}[m]||6,out=[];let i=0;
@@ -480,11 +487,68 @@ function thinMode(plucks,m){
   }
   return out;
 }
-function assignFingerings(plucks,capo,fold){
-  const place=new Array(plucks.length).fill(null);
-  let skipped=0,folded=0,spanSum=0,fretSum=0,overSum=0;
+/* ---- 和弦型匹配：同一时刻的音如果能对上某张和弦图，圆点就按那张图摆 ----
+   比的是"音级集合"（不看八度），所以键盘写的密集排列也能落到吉他手上。 */
+const SHAPE_LIST=Object.keys(SHAPES).map(n=>{
+  const f=SHAPES[n],pc=new Set();
+  for(let s=0;s<6;s++)if(f[s]>=0)pc.add((OPEN[s]+f[s])%12);
+  return {n,f,pc:[...pc].sort((a,b)=>a-b),slide:f.every(x=>x>0)};
+});
+const pcKey=arr=>arr.slice().sort((a,b)=>a-b).join(",");
+function transName(name,t){
+  if(!t)return name;
+  const m=/^([A-G])([#b]?)(.*)$/.exec(name);if(!m)return name;
+  const base={C:0,D:2,E:4,F:5,G:7,A:9,B:11}[m[1]]+(m[2]==="#" ?1:m[2]==="b"?-1:0);
+  return PCN[((base+t)%12+12)%12]+m[3];
+}
+/* 把一组"实际要弹的音（精确音高）"塞进某张和弦图：每个音都要在图上找到一根弦，
+   图上其余按着的弦照样画出来（手是按着整个型的）。同一种型可以整体上移（横按）。 */
+function matchShape(pitches,capo,prevMax){
+  const want=[...new Set(pitches)];if(!want.length)return null;
+  if(new Set(want.map(m=>m%12)).size<3)return null;      /* 少于三个音级不算和弦 */
+  let best=null;
+  for(const sh of SHAPE_LIST){
+    const maxF=Math.max.apply(null,sh.f);
+    const tMax=Math.max(0,MAX_FRET-capo-maxF);
+    for(let t=0;t<=tMax;t++){
+      const byPC={};
+      for(let s=0;s<6;s++){
+        const f=sh.f[s];if(f<0)continue;
+        const midi=OPEN[s]+capo+f+t;
+        (byPC[midi%12]=byPC[midi%12]||[]).push({s,f:f+t,pitch:midi});
+      }
+      const used={},pos=[];let ok=true,oct=0;
+      for(const m of want){
+        let pick=null,bd=1e9;
+        for(const c of (byPC[m%12]||[])){
+          if(used[c.s])continue;
+          const d=Math.abs(c.pitch-m);if(d<=12&&d<bd){bd=d;pick=c}   /* 最多允许差一个八度 */
+        }
+        if(!pick){ok=false;break}
+        used[pick.s]=1;oct+=bd/12;pos.push({s:pick.s,f:pick.f,midi:m,pitch:pick.pitch});
+      }
+      if(!ok)continue;
+      let fretted=0,maxAbs=0;
+      for(let s=0;s<6;s++){const f=sh.f[s]+t;if(f>0)fretted++;if(f>maxAbs)maxAbs=f}
+      const cost=0.45*maxAbs+1.5*oct+0.6*Math.abs(maxAbs-(prevMax||0))+0.12*fretted;
+      if(!best||cost<best.cost){
+        const fingers=[];
+        for(let s=0;s<6;s++){const f=sh.f[s];if(f>=0)fingers.push({s,f:f+t})}
+        best={cost,name:transName(sh.n,t),t,maxAbs,fingers,pos};
+      }
+    }
+  }
+  return best;
+}
+/* 指法：先试整张和弦图（手按整型、只拨其中几根），套不上才退回逐音搜索。
+   grips = 每个时刻"手按在哪"，播放时圆点和和弦名都从这里来，两者不会再打架。 */
+function assignFingerings(plucks,capo,fold,useShapes){
+  if(useShapes==null)useShapes=true;
+  const place=new Array(plucks.length).fill(null),grips=[];
+  let skipped=0,folded=0,spanSum=0,fretSum=0,overSum=0,prevMax=0,lastGrip=null,cur=null;
   const prevF=[null,null,null,null,null,null];
-  let i=0,n=plucks.length;
+  const W=0.6;                                   /* 半秒内起音的音一起看：分解和弦也算一个和弦 */
+  let i=0,n=plucks.length,q=0;
   while(i<n){
     const t0=plucks[i].s;let j=i;
     while(j+1<n&&plucks[j+1].s-t0<GROUP_TOL)j++;
@@ -494,7 +558,7 @@ function assignFingerings(plucks,capo,fold){
       if(midi!==raw)folded++;
       const opts=playableOn(midi,capo);
       if(!opts.length){skipped++;continue}
-      g.push({k,midi,v:plucks[k].v,opts});
+      g.push({k,midi,v:plucks[k].v,d:plucks[k].d,opts});
     }
     while(g.length>6){
       const byP=g.slice().sort((a,b)=>a.midi-b.midi);
@@ -504,61 +568,104 @@ function assignFingerings(plucks,capo,fold){
       for(const x of cand)if(x.v<drop.v||(x.v===drop.v&&Math.abs(x.midi-60)>Math.abs(drop.midi-60)))drop=x;
       skipped++;g=g.filter(x=>x!==drop);
     }
-    let best=null;
-    function dfs(ix,used,chosen,cost){
-      if(best!=null&&cost>=best.cost)return;
-      if(ix===g.length){
-        const span=fretSpan(chosen),total=cost+10*Math.max(0,span-4)+(span>5?60:0);
-        if(best==null||total<best.cost)best={cost:total,chosen:chosen.slice()};
-        return;
-      }
-      for(const o of g[ix].opts){
-        if(used[o.s])continue;
-        let c=cost+0.4*o.f+(o.f===0?-2:0);
-        if(prevF[o.s]!=null)c+=1.5*Math.abs(o.f-prevF[o.s])/12;
-        used[o.s]=1;chosen.push({s:o.s,f:o.f,midi:g[ix].midi,k:g[ix].k});
-        dfs(ix+1,used,chosen,c);
-        chosen.pop();used[o.s]=0;
-      }
-    }
-    if(g.length)dfs(0,[],[],0);
-    let chosen=best?best.chosen:null;
-    if(g.length&&!chosen){
-      chosen=[];const used={};
-      const order=g.slice().sort((a,b)=>a.opts[0].f-b.opts[0].f);
-      for(const x of order){
-        const o=x.opts.find(o=>!used[o.s]);
-        if(!o){skipped++;continue}
-        used[o.s]=1;chosen.push({s:o.s,f:o.f,midi:x.midi,k:x.k});
+    let hitGrip=null;
+    if(useShapes&&g.length){
+      if(cur&&g.every(x=>cur.pitch.has(x.midi)))hitGrip=cur;      /* 还是这个型，手不松 */
+      else{
+        if(cur){lastGrip.until=Math.min(lastGrip.until||t0,t0);cur=null;lastGrip=null}
+        if(q<i)q=i;
+        while(q<n&&plucks[q].s<t0+W)q++;
+        const win=[];
+        for(let k=i;k<q;k++){const raw=plucks[k].n;win.push(fold===false?raw:foldMidi(raw,capo))}
+        const hit=matchShape(win,capo,prevMax);
+        if(hit){
+          cur={name:hit.name,fingers:hit.fingers,pitch:new Map(hit.pos.map(p=>[p.midi,p]))};
+          prevMax=hit.maxAbs;
+          for(const f of hit.fingers){fretSum++;spanSum+=f.f;overSum+=Math.max(0,f.f+capo-7);prevF[f.s]=f.f}
+          lastGrip={t:t0,name:hit.name,fingers:hit.fingers,dur:0,until:t0+8};
+          grips.push(lastGrip);
+          hitGrip=cur;
+        }
       }
     }
-    if(chosen){
-      for(const c of chosen){place[c.k]={s:c.s,f:c.f,n:c.midi};prevF[c.s]=c.f;
-        spanSum+=c.f;fretSum++;overSum+=Math.max(0,c.f+capo-7)}
+    if(hitGrip){
+      for(const x of g){
+        const p=hitGrip.pitch.get(x.midi);
+        if(!p){skipped++;continue}
+        place[x.k]={s:p.s,f:p.f,n:p.pitch};
+      }
+    }else if(g.length){
+      let best=null;
+      function dfs(ix,used,chosen,cost){
+        if(best!=null&&cost>=best.cost)return;
+        if(ix===g.length){
+          const span=fretSpan(chosen),total=cost+10*Math.max(0,span-4)+(span>5?60:0);
+          if(best==null||total<best.cost)best={cost:total,chosen:chosen.slice()};
+          return;
+        }
+        for(const o of g[ix].opts){
+          if(used[o.s])continue;
+          let c=cost+0.4*o.f+(o.f===0?-2:0);
+          if(prevF[o.s]!=null)c+=1.5*Math.abs(o.f-prevF[o.s])/12;
+          used[o.s]=1;chosen.push({s:o.s,f:o.f,midi:g[ix].midi,k:g[ix].k});
+          dfs(ix+1,used,chosen,c);
+          chosen.pop();used[o.s]=0;
+        }
+      }
+      dfs(0,[],[],0);
+      let chosen=best?best.chosen:null;
+      if(!chosen){
+        chosen=[];const used={};
+        const order=g.slice().sort((a,b)=>a.opts[0].f-b.opts[0].f);
+        for(const x of order){
+          const o=x.opts.find(o=>!used[o.s]);
+          if(!o){skipped++;continue}
+          used[o.s]=1;chosen.push({s:o.s,f:o.f,midi:x.midi,k:x.k});
+        }
+      }
+      if(chosen){
+        for(const c of chosen){place[c.k]={s:c.s,f:c.f,n:c.midi};prevF[c.s]=c.f;
+          spanSum+=c.f;fretSum++;overSum+=Math.max(0,c.f+capo-7)}
+        grips.push({t:t0,name:"",fingers:chosen.map(c=>({s:c.s,f:c.f})),
+          dur:Math.max.apply(null,chosen.map(c=>plucks[c.k].d||0))});
+      }
     }
     i=j+1;
   }
-  return {place,skipped,folded,spanSum,fretSum,overSum};
+  /* 单音的圆点只按一下；和弦型按到下一次换型 */
+  for(let k=0;k<grips.length;k++){
+    const gr=grips[k],nx=grips[k+1];
+    if(!gr.name)gr.until=gr.t+Math.max(gr.dur||0.4,0.45);
+    else if(gr.until==null||gr.until>gr.t+8)gr.until=gr.t+8;
+    if(nx&&gr.until>nx.t)gr.until=nx.t;
+  }
+  return {place,skipped,folded,spanSum,fretSum,overSum,grips};
 }
-/* 自动变调夹：只看“按不到的少了多少”和“手指实际按到第几品”。
-   不能直接比相对品号——变调夹越高、相对品号越小，会让它永远倾向最高档。 */
+function gripsToChords(grips){
+  const out=[];let prev="";
+  for(const g of grips)if(g.name&&g.name!==prev){out.push({t:g.t,name:g.name});prev=g.name}
+  return out;
+}
+/* 自动变调夹：只看"按不到的少了多少"和"手指实际按到第几品"。
+   不能直接比相对品号——变调夹越高、相对品号越小，会让它永远倾向最高档。
+   这里用逐音搜索（不跑和弦型），只求快。 */
 function chooseCapo(plucks,fold){
   let bc=0,bv=Infinity;
   for(let c=0;c<=7;c++){
-    const a=assignFingerings(plucks,c,fold);
-    const cost=a.skipped*100+a.overSum*2;      // overSum = 手指按在 7 品以上的累计品距
+    const a=assignFingerings(plucks,c,fold,false);
+    const cost=a.skipped*100+a.overSum*2;
     if(cost<bv-1e-9){bv=cost;bc=c}
   }
   return bc;
 }
-function loadStatus(plucks,slaps,capo,fold){
+function loadStatus(plucks,slaps,capo,fold,fing){
   const end=Math.max(0,...plucks.map(n=>n.s+n.d),...slaps.map(n=>n.s));
   let msg="变调夹 "+capo+" · 已载入 "+plucks.length+" 个拨弦";
   if(slaps.length)msg+=" + "+slaps.length+" 个拍击";
   if(!plucks.length&&!slaps.length)return "已载入，但当前没有可播放的轨道";
   msg+="，约 "+Math.round(end)+" 秒";
   if(plucks.length){
-    const a=assignFingerings(plucks,capo,fold);
+    const a=fing||assignFingerings(plucks,capo,fold);
     if(a.skipped)msg+="（有 "+a.skipped+" 个音无法分配到六根弦）";
   }
   return msg;
@@ -570,9 +677,10 @@ function recalc(){
   const {plucks,slaps}=currentLists();
   const th=thinMode(plucks,mode),fold=mode!=="all";
   planCapo=capoSel<0?chooseCapo(th,fold):capoSel;
-  songCs=chordTimeline(th);
+  const fing=assignFingerings(th,planCapo,fold);
+  songCs=gripsToChords(fing.grips);
   drawBoard();
-  $("st").textContent=loadStatus(th,slaps,planCapo,fold);
+  $("st").textContent=loadStatus(th,slaps,planCapo,fold,fing);
 }
 function renderTrackUI(){
   const box=$("tracks"),wrap=$("trackBox");
@@ -650,7 +758,7 @@ function stopMidi(){
     }
   }
   if(pg){try{pg.disconnect()}catch(e){}pg=null}
-  held=[null,null,null,null,null,null];shown=[-1,-1,-1,-1,-1,-1];si=0;
+  shown=[-1,-1,-1,-1,-1,-1];si=0;
   if($("bodyMsg"))$("bodyMsg").textContent="";
   const body=$("bodyHit");if(body)body.classList.remove("hit");
   clearMidiUi();drawBoard();
@@ -673,7 +781,7 @@ function playMidi(){
   const songEnd=evs.length?evs[evs.length-1].s:0;
   let next=0,lastHit="",finished=false;
   const t0=ctx.currentTime+0.08;
-  endAt=t0+songEnd+2.2;playing=true;si=0;songCs=chordTimeline(th);held=[null,null,null,null,null,null];
+  endAt=t0+songEnd+2.2;playing=true;si=-1;grips=fing.grips;songCs=gripsToChords(grips);
   drawBoard();                                   /* 先置 playing 再画，否则会留下手按和弦的圆点 */
   for(let i=0;i<6;i++)refreshString(i);
   const skipMsg=fing.skipped?("（有 "+fing.skipped+" 个音无法分配到六根弦）"):"";
@@ -683,7 +791,7 @@ function playMidi(){
     finished=true;playing=false;
     if(workTimer){clearTimeout(workTimer);workTimer=null}
     if(timer){clearInterval(timer);timer=null}
-    clearMidiUi();held=[null,null,null,null,null,null];drawBoard();
+    clearMidiUi();drawBoard();
     $("st").textContent="播放结束"+(skipMsg||"");
   }
   function statusLine(){
@@ -720,14 +828,17 @@ function playMidi(){
     }else if(now<endAt)workTimer=setTimeout(pump,120);
     else finish();
   }
-  let lastStatus=performance.now();
+  let lastStatus=performance.now(),gidx=-1;
   function paintUI(){
     if(gen!==playGen)return;
-    const now=ctx.currentTime;
-    paintHeld(now);
-    let k=si;while(k+1<songCs.length&&songCs[k+1].t<=now-t0)k++;
+    const score=ctx.currentTime-t0;
+    while(gidx+1<grips.length&&grips[gidx+1].t<=score)gidx++;
+    const g=gidx>=0?grips[gidx]:null;
+    const act=g&&score<g.until?g:null;
+    paintFingers(act?act.fingers:null);
+    let k=si;while(k+1<songCs.length&&songCs[k+1].t<=score)k++;
     if(k!==si){si=k;paintCS()}
-    paintNow(now,songCs.length?songCs[si].name:"");
+    paintNow(ctx.currentTime,act?act.name:"");
   }
   $("st").textContent="播放中…"+(skipMsg||"");
   paintCS();paintUI();
@@ -748,5 +859,6 @@ $("pv").oninput=()=>{};
 drawBoard();
 
 window.GuitarSynth={parseMidi,isDrumTrack,trackRole,trackLabel,defaultOpt,collectPlayLists,strumOff,percWave,loadStatus,playMidi,stopMidi,setSong,assignFingerings,foldMidi,playableOn,fretSpan,thinMode,chooseCapo,recalc,
-  MAX_FRET,NF,OPEN,pluck,flash,flashBody,slapName,drawBoard,chordOf,chordTimeline,paintNow,paintHeld,curCapo};
+  MAX_FRET,NF,OPEN,CH,SHAPES,KEYCHORDS,pluck,flash,flashBody,slapName,drawBoard,paintNow,paintFingers,curCapo,
+  matchShape,gripsToChords,transName,pretty};
 </script></body></html>
