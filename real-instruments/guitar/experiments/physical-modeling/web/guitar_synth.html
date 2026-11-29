@@ -97,7 +97,8 @@ details.adv .note{margin:0}
 <li>指板上的圆点：实心=按品，空心=空弦；点会停在按住的品上，亮起的整行才是正在拨的那根弦。竖条标出变调夹夹在哪一品。</li>
 <li>MIDI 不含弦和品：「可弹」按手移动最小估指法；「双声部」「旋律」只留最高/最低。</li>
 <li>变调夹选「自动」会按整首曲子挑一个固定值，不会中途切换。</li>
-<li>鼓通道在三档之间选：拍击琴身 / 去掉 / 当拨弦。拍击音量拉到 0 即关闭。</li>
+<li>鼓轨自动当拍击：通道 10（或名字含 drum / 鼓）的轨道，按 GM 鼓号分到琴箱、面板、闷弦三类。轨道列表里可改成「去掉」或「当拨弦」。</li>
+<li>没有鼓轨就没有拍击（MIDI 里没写鼓，算法也变不出来）；这时可以用下面的 咚 / 啪 / 嗒 手动拍。</li>
 <li>载入 MIDI 后可按轨道勾选；鼓轨默认拍击琴身。播放时按六根弦实时拨响，同时起音会从低到高稍微错开。</li>
 <li>「可弹」先把半秒内起音的音拿去套和弦图：套上就按整型摆手指、名字就是这张图；套不上才逐音分配，这时不显示和弦名。和弦名是手型，变调夹 1 时「Em」听起来是 Fm。</li>
 <li>同一个和弦名能有好几种按法（开放型 / 横按型）。为了不来回变，一首曲子里同名和弦只用第一次定下的那种。</li>
@@ -697,6 +698,7 @@ function loadStatus(plucks,slaps,capo,fold,fing){
   const end=Math.max(0,...plucks.map(n=>n.s+n.d),...slaps.map(n=>n.s));
   let msg="变调夹 "+capo+" · 已载入 "+plucks.length+" 个拨弦";
   if(slaps.length)msg+=" + "+slaps.length+" 个拍击";
+  else if(midiDoc&&!midiDoc.tracks.some(t=>t.isDrum))msg+="（没有鼓轨 → 没有拍击）";
   if(!plucks.length&&!slaps.length)return "已载入，但当前没有可播放的轨道";
   msg+="，约 "+Math.round(end)+" 秒";
   if(plucks.length){
