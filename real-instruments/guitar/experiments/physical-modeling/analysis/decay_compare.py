@@ -28,6 +28,9 @@ for s, d, n in cand:
         e = band_env(y, fs, midi(n))
         i0 = int((s - 0.02) * fs)
         seg = e[i0 : i0 + int(1.7 * fs)]
+        if len(seg) < int(1.7 * fs):
+            rows = None          # 音频比这个音还短，跳过（demo.wav 只有 7 s）
+            break
         pk = seg[: int(0.15 * fs)].max()
         if pk < 1e-4:
             rows = None
