@@ -157,7 +157,7 @@ def finger_tweak(st, fr):
 
 def render(notes, rate0=5.5, alpha=0.3, release=10.0, max_ring=8.0,
            strum=True, step2=0.025, step3=0.030, restrike_fade=0.04, body_on=True, eq=None,
-           body_modes=BODY_MODES, fingers=None):
+           body_modes=BODY_MODES, fingers=None, expr=None):
     """notes: [(起始, 时值, 音高, 力度)]，fingers: 与 notes 同序的 (弦, 品, 跨度) 或 None。"""
     notes = sorted(notes)
     if fingers is not None and len(fingers) != len(notes):
@@ -186,6 +186,8 @@ def render(notes, rate0=5.5, alpha=0.3, release=10.0, max_ring=8.0,
             scale, dark = finger_tweak(st, fr)
             rate *= scale
         y = pluck(f0, L, rate_db=rate, vel=vel, seed=n * 7 + int(s * 100), dark=dark)
+        if expr is not None:
+            y = expr.apply(y, s, d, f0, FS)      # 弯音/揉弦：渲染后再变速
         t = np.arange(len(y)) / FS
         env = np.ones(len(y))
         late = t > d                                  # 音符结束后按 release 淡出(-60dB)
@@ -220,6 +222,10 @@ if __name__ == "__main__":
     ap.add_argument("--fold", action="store_true", help="把超出吉他音域的音按八度折回")
     ap.add_argument("--fingering", action="store_true",
                     help="折返 + 弦/品分配 + 不可弹和弦压薄，并按弦/品微调音色")
+    ap.add_argument("--expr", action="store_true",
+                    help="读 pitchwheel 弯音，并给长音自动加揉弦")
+    ap.add_argument("--vib-cents", type=float, default=15.0, help="揉弦幅度(音分)")
+    ap.add_argument("--vib-rate", type=float, default=5.5, help="揉弦频率(Hz)")
     a = ap.parse_args()
 
     import json
@@ -245,9 +251,17 @@ if __name__ == "__main__":
         notes = new
         print(f"音域折返：{folded} 个音")
 
+    expr = None
+    if a.expr:
+        import expression as EX
+        expr = EX.Expression(a.midi_in, a.speed, True, a.vib_rate, a.vib_cents)
+        nb = len(expr.bend) - 1
+        print(f"表情：弯音事件 {nb} 条，揉弦 {a.vib_rate} Hz / ±{a.vib_cents} 音分")
+
     body_modes = {"modal": BODY_MODES, "legacy": None, "off": None}[a.body]
     audio = render(notes, a.rate0, a.alpha, a.release,
                    strum=not a.no_strum, step2=a.strum2, step3=a.strum3, eq=eq,
-                   body_modes=body_modes, body_on=a.body != "off", fingers=fingers)
+                   body_modes=body_modes, body_on=a.body != "off", fingers=fingers,
+                   expr=expr)
     wavfile.write(a.wav_out, FS, (audio * 32767).astype(np.int16))
     print(f"→ {a.wav_out} ({len(audio) / FS:.1f} 秒)")

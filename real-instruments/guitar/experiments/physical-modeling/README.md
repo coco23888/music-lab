@@ -11,11 +11,14 @@
 - `code/midi_to_wav.py`     MIDI → wav 渲染（和弦错开 12ms、音符后淡出 0.7s、两个简易箱体共振 100/215Hz）
   用法：`python midi_to_wav.py ../inputs/人鱼湾吉他谱.mid out.wav [--speed 1.0]`
 - `code/fingering.py`       **指法适配**：音域折返 + 弦/品分配 + 不可弹和弦压薄，让钢琴谱能当吉他谱弹（见「任意 MIDI」一节）
+- `code/expression.py`      **弯音与揉弦**：读 `pitchwheel` + 自动生成揉弦，在已渲染的单音上变速重采样
+  用法：`python synth_v2.py 输入.mid out.wav --expr [--vib-cents 15 --vib-rate 5.5]`（原理见 `docs/弯音与揉弦.md`）
 - `analysis/`               与原版录音对比的分析脚本：`decay_compare.py`(衰减对比) `calibrate_decay.py`(标定衰减参数) `calibrate_eq.py`(音色匹配EQ) `estimate_velocity.py`(从录音估计力度) `verify_reference.py`(参考音频三查)
 - `audio/`                  试听与参考：`renyuwan_orig.wav`（**原版录音，基准**）、`renyuwan_v1.wav`（v1 渲染）、`renyuwan_v2.wav`、SoundFont 尼龙/钢弦版、最初的 demo
 - `inputs/`                 MIDI 谱 + `人鱼湾原视频.mp4`（原版音源，`audio/renyuwan_orig.wav` 由它抽出）
 - `web/guitar_synth.html`   **网页版演奏器（单文件，双击即用）**：Web Audio 里跑同一套 KS，选和弦点/划琴弦、加载 MIDI
 - `docs/调整步骤与对话记录.md` 这条线是怎么一步步调出来的、参数速查表、已知局限（原始对话整理稿）
+- `docs/弯音与揉弦.md`      为什么 pitchwheel 在原架构里无处安放、三条实现路线对比、已实现版的验证数据、可变延迟线骨架
 - `references.md`           论文与资料来源
 
 依赖：`pip install numpy scipy mido`（分析脚本另需 librosa 可选）。
@@ -212,11 +215,12 @@ py -3.13 synth_v2.py 你的.mid out.wav --eq eq_profile_renyuwan.json
 峰值 0.90、零削波；同音高 A3 的力度 30→120 峰值 0.18→0.90，单调。
 
 **能处理**：tempo 变化（按秒累加，不管小节）、velocity（同时改音量与音头亮度）、
-和弦展开（同起音 <8 ms 的音按音高从低到高错开 25/30 ms）、同音重拨截断旧音、任意音高。
+和弦展开（同起音 <8 ms 的音按音高从低到高错开 25/30 ms）、同音重拨截断旧音、任意音高、
+**弯音**（`pitchwheel` → 半音曲线 → 变速重采样）、**揉弦**（`--expr` 打开，长音自动加，见 `docs/弯音与揉弦.md`）。
 
 **不能处理，且会直接影响"像不像"**：
-- **弯音 / 揉弦 / 滑音**——`pitchwheel` 直接丢掉。推弦多的曲子一听就假，这是当前最大的短板。
-- **CC / 音色切换**——Program Change、CC1/CC11、aftertouch 都不读；velocity 之外没有表情控制。
+- **滑音（portamento）**——同弦相邻音的连续过渡还没做，这是现在比弯音更缺的一项。
+- **CC / 音色切换**——Program Change、CC1/CC11、aftertouch 都不读；揉弦不会跟着 modwheel 变。
 - **实时**——整段一次性 numpy 渲染，不能边弹边响。
 - **演奏噪声**——指甲、拨片、擦弦、换把的杂音一个都没有。
 

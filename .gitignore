@@ -11,6 +11,8 @@ __pycache__/
 
 # 生成的音频：只留"从原视频抽的原版录音"（不可再生）与 v1 渲染（复现检查的对照物）
 # 原视频本体在 .../physical-modeling/inputs/人鱼湾原视频.mp4，可随时重抽
+# ** 覆盖 audio/ 下的子目录（如 audio/others/ 里的批量渲染），否则会误提交几十 MB
+real-instruments/**/audio/**/*.wav
 real-instruments/**/audio/*.wav
 !real-instruments/**/audio/renyuwan_orig.wav
 !real-instruments/**/audio/renyuwan_v1.wav
