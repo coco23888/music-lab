@@ -1,0 +1,21 @@
+# 全部按 LF 存、按 LF 检出；Windows 上不转 CRLF。
+# 理由见 game-instruments/roco-handpan/.gitattributes：脚本按字节算哈希，
+# 工作区换行一变，校验就永远对不上。
+* text=auto eol=lf
+
+# cmd / PowerShell 必须 CRLF
+*.bat text eol=crlf
+*.cmd text eol=crlf
+*.ps1 text eol=crlf
+
+# 二进制：不做换行转换
+*.wav binary
+*.mp3 binary
+*.flac binary
+*.png binary
+*.jpg binary
+*.apk binary
+*.bnk binary
+*.wem binary
+*.dll binary
+*.exe binary
