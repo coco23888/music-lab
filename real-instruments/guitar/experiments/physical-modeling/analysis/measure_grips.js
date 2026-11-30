@@ -1,9 +1,10 @@
 #!/usr/bin/env node
 /* 和弦型 / 指位 / 品数上限 的可复现测量（不用浏览器，jsdom + 音频桩）
  *
- * 用法:  node measure_grips.js <web/guitar_synth.html> <a.mid> [b.mid ...] [--nf 20] [--cap 10]
- *   --nf N   把指板列数改成 N（MAX_FRET = N-1），用来看“品数上限 15 → 19”的影响
- *   --cap N  给“和弦型最高绝对品”加上限 N（需要代码里有 `let cost=0.45*maxAbs+` 这一行）
+ * 用法:  node measure_grips.js <web/guitar_synth.html> <a.mid> [b.mid ...] [--mf 19] [--nf 16] [--cap 10]
+ *   --mf N   内部绝对品上限 MAX_FRET（2026-11-30 起默认 19；给 15 可复现改前的旧行为）
+ *   --nf N   指板绘制列数 NF（只影响能画到哪，不影响分配；默认 16）
+ *   --cap N  给"和弦型最高绝对品"加上限 N（产品里已有 GRIP_MAX_ABS=10，这里用于对比其它取值）
  * 依赖:  npm i jsdom
  *
  * 输出每首曲子:
@@ -20,12 +21,14 @@ const { JSDOM } = require("jsdom");
 
 const args = process.argv.slice(2);
 const opt = (k) => { const i = args.indexOf(k); if (i < 0) return null; const v = args[i + 1]; args.splice(i, 2); return v; };
-const NF = opt("--nf"), CAP = opt("--cap");
+const NF = opt("--nf"), MF = opt("--mf"), CAP = opt("--cap");
 const [htmlPath, ...midis] = args;
 if (!htmlPath || !midis.length) { console.log(fs.readFileSync(__filename, "utf8").split("*/")[0]); process.exit(1); }
 
 let js = fs.readFileSync(htmlPath, "utf8").split("<script>")[1].split("</script>")[0];
+// --nf 只改「绘制列数」NF；--mf 改「内部绝对品上限」MAX_FRET。2026-11-30 起两者已解耦。
 if (NF) js = js.replace(/const NF=\d+,/, "const NF=" + NF + ",");
+if (MF) js = js.replace(/MAX_FRET=\d+/, "MAX_FRET=" + MF);
 const probe = "const hit=matchShape(win,capo,prevMax,canon);";
 const instrumented = js.includes(probe);
 if (instrumented) js = js.replace(probe, probe + "(window.__log=window.__log||[]).push({win:win.slice(),hit:!!hit,name:hit&&hit.name});");
@@ -73,7 +76,9 @@ for (const p of midis) {
     const nm = pcs < 3 ? "不足3个音级" : (chordOf(x.win) || "无法命名");
     const q = nm.replace(/^[A-G]#?/, "") || "大三和弦"; mq[q] = (mq[q] || 0) + 1;
   });
-  const fr = a.place.filter(Boolean).map((x) => x.f).filter((f) => f > 0);          // 按下去的音（绝对品）
+  const fr = a.place.filter(Boolean).map((x) => x.f).filter((f) => f > 0);          // 按下去的音（相对变调夹的品）
+  // 超出指板可见窗口的音：窗口覆盖相对 0..NF-1（绝对 capo..capo+NF-1）
+  const beyond = a.place.filter(Boolean).filter((x) => x.f > G.NF - 1).length;
   const named = a.grips.filter((g) => g.name), nabs = named.map((g) => capo + Math.max(...g.fingers.map((f) => f.f)));
   // 手位大跳：相邻有按品的组，中心相差 >5 品
   let jumps = 0, prev = null;
@@ -85,7 +90,7 @@ for (const p of midis) {
   }
   const rows = [0, capo, 5].filter((c, i, arr) => arr.indexOf(c) === i).map((c) => { const r = G.assignFingerings(th, c, true, false); return `capo${c}: 折返${r.folded} 无法分配${r.skipped}`; });
 
-  console.log(`\n== ${p.split(/[\\/]/).pop()}  [MAX_FRET=${G.MAX_FRET}${CAP ? " 指位上限" + CAP : ""}]`);
+  console.log(`\n== ${p.split(/[\\/]/).pop()}  [NF=${G.NF} MAX_FRET=${G.MAX_FRET}${CAP ? " 指位上限" + CAP : ""}]`);
   console.log(`   默认选轨: 拨弦 ${plucks.length}，拍击 ${slaps.length}；自动变调夹 = ${capo}`);
   if (instrumented) {
     console.log(`   和弦型命中: ${hit.length}/${L.length} 个窗口 = ${L.length ? (100 * hit.length / L.length).toFixed(0) : 0}%；命中的和弦名 ${new Set(hit.map((x) => x.name)).size} 种`);
@@ -94,4 +99,5 @@ for (const p of midis) {
   console.log(`   按下的音 ${fr.length} 个: 1–5品 ${pct(fr, (f) => f <= 5)}｜6–7品 ${pct(fr, (f) => f >= 6 && f <= 7)}｜8–9品 ${pct(fr, (f) => f >= 8 && f <= 9)}｜≥10品 ${pct(fr, (f) => f >= 10)}｜最高 ${fr.length ? Math.max(...fr) : "-"} 品`);
   console.log(`   命名和弦型 ${named.length} 个: 最高指位 ${nabs.length ? Math.max(...nabs) : "-"} 品，≥8品占 ${pct(nabs, (x) => x >= 8)}`);
   console.log(`   逐音指法(不用和弦型): ${rows.join(" | ")}；手位大跳(>5品) ${jumps} 次；当前无法分配 ${a.skipped}`);
+  console.log(`   超出可见窗口(相对 >${G.NF - 1} 品，指板画不到): ${beyond} 个音`);
 }

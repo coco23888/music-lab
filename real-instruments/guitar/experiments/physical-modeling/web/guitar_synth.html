@@ -37,7 +37,11 @@ label{font-size:13px;color:var(--mut)}
 .fr::before{content:"";position:absolute;left:0;right:0;top:50%;height:var(--h);margin-top:calc(var(--h) / -2);background:var(--str);border-radius:2px}
 .c{flex:1;position:relative;border-left:1px solid var(--ln);min-width:0}
 .c:first-child{border-left:3px solid var(--str)}
-.c.cp{background:color-mix(in srgb,var(--acc) 20%,transparent)}
+/* 变调夹：夹住的那一品（可见区第一列）用 accent 粗边 + 淡底，代替原来的整列染色 */
+.c.cp{background:color-mix(in srgb,var(--acc) 16%,transparent);border-left:3px solid var(--acc)}
+/* 音落在可见窗口右边（> capo+NF-1）时，最右列显示一个箭头，别让它静默消失 */
+.c.beyond::before{content:"›";position:absolute;right:1px;top:50%;transform:translateY(-50%);
+  color:var(--acc);font-size:11px;font-weight:700;line-height:1;z-index:2}
 .c.hold::after{content:"";position:absolute;left:50%;top:50%;width:15px;height:15px;margin:-7.5px 0 0 -7.5px;border-radius:50%;background:var(--dot);z-index:1}
 .c.open::after{background:var(--card);border:2px solid var(--dot)}
 .s.mute{opacity:.45}
@@ -133,7 +137,10 @@ details.adv .note{margin:0}
 </main>
 <script>
 const OPEN=[40,45,50,55,59,64],TH=[3.6,3.1,2.5,1.9,1.5,1.2];
-const NF=16,MARK={0:1,3:1,5:1,7:1,9:1,12:1,15:1};
+/* NF = 指板画几列（屏宽决定）；MAX_FRET = 内部绝对品上限（能不能分配）。
+   两者不是一回事：画出 capo..capo+NF-1，但分配可以用到 MAX_FRET（见 drawBoard 注释）。 */
+const NF=16,MAX_FRET=19,REVIEW_FRET=15,GRIP_MAX_ABS=10,
+      MARK={0:1,3:1,5:1,7:1,9:1,12:1,15:1,17:1,19:1};
 const NN=["C","C♯","D","D♯","E","F","F♯","G","G♯","A","A♯","B"];
 const nm=m=>NN[m%12]+(Math.floor(m/12)-1);
 /* 和弦型：6 根弦（低 E→高 e）按第几品，-1=不弹。对应 docs/和弦速查表.jpg
@@ -142,7 +149,13 @@ const SHAPES={
  "C":[-1,3,2,0,1,0],"Dm":[-1,-1,0,2,3,1],"Em":[0,2,2,0,0,0],"F":[1,3,3,2,1,1],"G":[3,2,0,0,0,3],"Am":[-1,0,2,2,1,0],
  "D":[-1,-1,0,2,3,2],"F#m":[2,4,4,2,2,2],"A":[-1,0,2,2,2,0],"Bm":[-1,2,4,4,3,2],
  "E":[0,2,2,1,0,0],"G#m":[4,6,6,4,4,4],"B":[-1,2,4,4,4,2],"C#m":[-1,4,6,6,5,4],
- "Gm":[3,5,5,3,3,3],"Bb":[-1,1,3,3,3,1],"D#m":[-1,6,8,8,7,6],"F#":[2,4,4,3,2,2]};
+ "Gm":[3,5,5,3,3,3],"Bb":[-1,1,3,3,3,1],"D#m":[-1,6,8,8,7,6],"F#":[2,4,4,3,2,2],
+ /* 2026-11-30 补的 7 种性质（E 型根音在 6 弦 / A 型根音在 5 弦），用可移动型覆盖 12 个根音。
+    音级已逐个核对：每个型的音级 ⊆ 目标和弦，低音是根音。含空弦/闷弦的型只按原位。 */
+ "E7":[0,2,0,1,0,0],"Em7":[0,2,0,0,0,0],"Emaj7":[0,2,1,1,0,0],"Esus4":[0,2,2,2,0,0],
+ "Esus2":[0,2,4,4,0,0],"Eadd9":[0,2,2,1,0,2],"E6":[0,2,2,1,2,0],
+ "A7":[-1,0,2,0,2,0],"Am7":[-1,0,2,0,1,0],"Amaj7":[-1,0,2,1,2,0],"Asus4":[-1,0,2,2,3,0],
+ "Asus2":[-1,0,2,2,0,0],"Aadd9":[-1,0,2,4,2,0],"A6":[-1,0,2,2,2,2]};
 /* 调 → 六个级数（Ⅰ Ⅱm Ⅲm Ⅳ Ⅴ Ⅵm），与速查表七行一一对应 */
 const KEYCHORDS={"C":["C","Dm","Em","F","G","Am"],"D":["D","Em","F#m","G","A","Bm"],
  "E":["E","F#m","G#m","A","B","C#m"],"F":["F","Gm","Am","Bb","C","Dm"],
@@ -200,14 +213,18 @@ const toBuf=y=>{const b=ctx.createBuffer(1,y.length,ctx.sampleRate);b.copyToChan
 /* ---- 指板：手动画和弦指法，MIDI 播放时点亮当前音 ---- */
 function dispStr(i){return (6-i)+"弦"}
 function fretText(f,midi,capo){return (f===0?"空弦 ":(f+(capo||0))+"品 ")+nm(midi)}
+/* 指板只画 capo 起的 NF 格：绝对品 abs = capo + k。
+   夹到后面时前面的 0..capo-1 是死区，截掉换成更高的品（手机屏宽不变，能多看好几品）。
+   data-f 存的是**绝对品**，paintFingers / .c[data-f] 都按绝对品找，不用改。 */
 function drawBoard(capoIn){
   const b=$("board"),c=capoIn==null?manCapo:capoIn;let h='<div class="hd"><span class="lb"></span><span class="nt"></span>';
-  for(let f=0;f<NF;f++)h+="<b>"+(MARK[f]?f:"")+"</b>";h+="</div>";
+  for(let k=0;k<NF;k++){const abs=c+k;h+="<b>"+(MARK[abs]?abs:"")+"</b>"}h+="</div>";
   for(let i=5;i>=0;i--){
     const f=CH[chord][i],at=f<0?-1:f+c;
     h+='<div class="s'+(f<0&&!playing?" mute":"")+'" data-i="'+i+'" style="--h:'+TH[i]+'px">'
       +'<span class="lb">'+(6-i)+'</span><span class="nt">'+(f<0?"×":nm(OPEN[i]+f+c))+'</span><div class="fr">';
-    for(let k=0;k<NF;k++)h+='<i class="c'+(k===c&&c>0?" cp":"")+(k===at&&!playing?" hold"+(f===0?" open":""):"")+'" data-f="'+k+'"></i>';
+    for(let k=0;k<NF;k++){const abs=c+k;
+      h+='<i class="c'+(k===0&&c>0?" cp":"")+(abs===at&&!playing?" hold"+(f===0?" open":""):"")+'" data-f="'+abs+'"></i>'}
     h+="</div></div>";
   }
   b.innerHTML=h;shown=[-1,-1,-1,-1,-1,-1];
@@ -217,7 +234,8 @@ function drawBoard(capoIn){
 /* 按住的音：点停在品上，直到时值结束（不是闪一下就消失） */
 const SL=["E","A","D","G","B","e"];
 function curCapo(){return playing?planCapo:manCapo}
-/* 手按在哪些弦的哪些品：fingers=[{s,f}]，f 是相对变调夹的品号 */
+/* 手按在哪些弦的哪些品：fingers=[{s,f}]，f 是相对变调夹的品号。
+   绝对品落进可见窗口（capo..capo+NF-1）才画圆点；更右的音在最右列给一个 › 提示。 */
 function paintFingers(fingers){
   const capo=curCapo();
   for(let s=0;s<6;s++){
@@ -225,8 +243,12 @@ function paintFingers(fingers){
     const f=it?it.f+capo:-1;
     if(f===shown[s])continue;
     const row=document.querySelector('.s[data-i="'+s+'"]');if(!row)continue;
-    row.querySelectorAll(".c.hold").forEach(o=>o.classList.remove("hold","open"));
-    if(f>=0){const c=row.querySelector('.c[data-f="'+f+'"]');if(c){c.classList.add("hold");if(f===capo)c.classList.add("open")}}
+    row.querySelectorAll(".c.hold,.c.beyond").forEach(o=>o.classList.remove("hold","open","beyond"));
+    if(f>=0){
+      const c=row.querySelector('.c[data-f="'+f+'"]');
+      if(c){c.classList.add("hold");if(f===capo)c.classList.add("open")}
+      else{const last=row.querySelector(".c:last-child");if(last)last.classList.add("beyond")}
+    }
     shown[s]=f;
   }
 }
@@ -503,14 +525,18 @@ function percWave(note,sr,rng){
 }
 
 /* ---- 折返、指法、演奏模式 ---- */
-const MAX_FRET=NF-1,GROUP_TOL=0.05;
-function foldMidi(n,capo){
-  const lo=OPEN[0]+capo,hi=OPEN[5]+MAX_FRET;let m=n;   /* 上限是绝对品：指板只有 0–15 格 */
+const GROUP_TOL=0.05;
+/* mf = 这次分配允许用到的绝对品上限。默认 MAX_FRET；chooseCapo 传 REVIEW_FRET，
+   让"夹几品"按实际可弹范围评，不受内部上限放宽的影响（否则改上限会连带改变自动变调夹）。 */
+function foldMidi(n,capo,mf){
+  const M=mf==null?MAX_FRET:mf;
+  const lo=OPEN[0]+capo,hi=OPEN[5]+M;let m=n;   /* 上限是绝对品 */
   while(m>hi)m-=12;while(m<lo)m+=12;return m;
 }
-function playableOn(n,capo){
+function playableOn(n,capo,mf){
+  const M=mf==null?MAX_FRET:mf;
   const opts=[];
-  for(let s=0;s<6;s++){const f=n-(OPEN[s]+capo);if(f>=0&&f+capo<=MAX_FRET)opts.push({s,f})}
+  for(let s=0;s<6;s++){const f=n-(OPEN[s]+capo);if(f>=0&&f+capo<=M)opts.push({s,f})}
   opts.sort((a,b)=>a.f-b.f||a.s-b.s);return opts;
 }
 function fretSpan(chosen){
@@ -558,6 +584,8 @@ function matchShape(pitches,capo,prevMax,canon){
   let best=null;
   for(const sh of SHAPE_LIST){
     const maxF=Math.max.apply(null,sh.f);
+    /* 这里用 MAX_FRET 而不是调用方传的 mf：只有 useShapes=true 才会走到，
+       而 chooseCapo 传的是 false（它只要逐音分配的成本），所以不会出现两套上限打架。 */
     const tMax=Math.max(0,MAX_FRET-capo-maxF);
     for(let t=0;t<=tMax;t++){
       const byPC={};
@@ -579,6 +607,9 @@ function matchShape(pitches,capo,prevMax,canon){
       if(!ok)continue;
       let fretted=0,maxAbs=0;
       for(let s=0;s<6;s++){const f=sh.f[s]+t;if(f>0)fretted++;if(f>maxAbs)maxAbs=f}
+      /* 和弦型不许跑到太高的把位：真人不这么按。超了就跳过这个型/移调，
+         回退到逐音指法（发声不变，只是没有和弦名）。逐音旋律音不受此限。 */
+      if(capo+maxAbs>GRIP_MAX_ABS)continue;
       let cost=0.45*maxAbs+1.5*oct+0.6*Math.abs(maxAbs-(prevMax||0))+0.12*fretted;
       const nm2=transName(sh.n,t);
       if(canon){                                  /* 同名只留一种按法：见过的型优先，别的型重罚 */
@@ -596,8 +627,9 @@ function matchShape(pitches,capo,prevMax,canon){
 }
 /* 指法：先试整张和弦图（手按整型、只拨其中几根），套不上才退回逐音搜索。
    grips = 每个时刻"手按在哪"，播放时圆点和和弦名都从这里来，两者不会再打架。 */
-function assignFingerings(plucks,capo,fold,useShapes){
+function assignFingerings(plucks,capo,fold,useShapes,mf){
   if(useShapes==null)useShapes=useShapeGrip;
+  const M=mf==null?MAX_FRET:mf;
   const place=new Array(plucks.length).fill(null),grips=[];
   let skipped=0,folded=0,spanSum=0,fretSum=0,overSum=0,prevMax=0,lastGrip=null,cur=null;
   const canon={};                                /* 和弦名 → 这首曲子统一用哪种手型 */
@@ -609,9 +641,9 @@ function assignFingerings(plucks,capo,fold,useShapes){
     while(j+1<n&&plucks[j+1].s-t0<GROUP_TOL)j++;
     let g=[];
     for(let k=i;k<=j;k++){
-      const raw=plucks[k].n,midi=fold===false?raw:foldMidi(raw,capo);
+      const raw=plucks[k].n,midi=fold===false?raw:foldMidi(raw,capo,M);
       if(midi!==raw)folded++;
-      const opts=playableOn(midi,capo);
+      const opts=playableOn(midi,capo,M);
       if(!opts.length){skipped++;continue}
       g.push({k,midi,v:plucks[k].v,d:plucks[k].d,opts});
     }
@@ -631,7 +663,7 @@ function assignFingerings(plucks,capo,fold,useShapes){
         if(q<i)q=i;
         while(q<n&&plucks[q].s<t0+W)q++;
         const win=[];
-        for(let k=i;k<q;k++){const raw=plucks[k].n;win.push(fold===false?raw:foldMidi(raw,capo))}
+        for(let k=i;k<q;k++){const raw=plucks[k].n;win.push(fold===false?raw:foldMidi(raw,capo,M))}
         const hit=matchShape(win,capo,prevMax,canon);
         if(hit){
           cur={name:hit.name,fingers:hit.fingers,pitch:new Map(hit.pos.map(p=>[p.midi,p]))};
@@ -725,7 +757,7 @@ function chooseCapo(plucks){
   const ps=thinMode(plucks,"play"),key=estKey(ps),costs=[];
   let bv=Infinity;
   for(let c=0;c<=5;c++){                       /* 上限 5 品：真人几乎不会夹更高，搜到 7 品只会给出没法弹的答案 */
-    const a=assignFingerings(ps,c,true,false);
+    const a=assignFingerings(ps,c,true,false,REVIEW_FRET);
     const cost=a.skipped*100+a.overSum*2;      /* overSum = 手指按在 7 品以上的累计品距 */
     costs[c]=cost;if(cost<bv)bv=cost;
   }
@@ -863,7 +895,7 @@ function playMidi(){
   let next=0,lastHit="",finished=false;
   const t0=ctx.currentTime+0.08;
   endAt=t0+songEnd+2.2;playing=true;si=-1;grips=fing.grips;songCs=gripsToChords(grips);
-  drawBoard(capo);                               /* 先置 playing 再画，否则会留下手按和弦的圆点；变调夹列也按实际值画 */
+  drawBoard(capo);                               /* 先置 playing 再画，否则会留下手按和弦的圆点；指板按实际变调夹画 */
   for(let i=0;i<6;i++)refreshString(i);
   const skipMsg=fing.skipped?("（有 "+fing.skipped+" 个音无法分配到六根弦）"):"";
   const skipUntil=performance.now()+4000;
