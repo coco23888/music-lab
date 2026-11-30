@@ -16,12 +16,14 @@
 - `code/expression.py`      **弯音与揉弦**：读 `pitchwheel` + 自动生成揉弦，在已渲染的单音上变速重采样
   用法：`python synth_v2.py 输入.mid out.wav --expr [--vib-cents 15 --vib-rate 5.5]`（原理见 `docs/弯音与揉弦.md`）
 - `analysis/`               与原版录音对比的分析脚本：`decay_compare.py`(衰减对比) `calibrate_decay.py`(标定衰减参数) `calibrate_eq.py`(音色匹配EQ) `estimate_velocity.py`(从录音估计力度) `verify_reference.py`(参考音频三查)
+  + `measure_grips.js`（**网页版和弦型命中率 / 指位 / 品数上限的回归测量**，jsdom 跑，见 `docs/和弦匹配与指板_修复规划.md`）
 - `audio/`                  试听与参考：`renyuwan_orig.wav`（**原版录音，基准**）、`renyuwan_v1.wav`（v1 渲染）、`renyuwan_v2.wav`、SoundFont 尼龙/钢弦版、最初的 demo
 - `inputs/`                 MIDI 谱 + `人鱼湾原视频.mp4`（原版音源，`audio/renyuwan_orig.wav` 由它抽出）
 - `web/guitar_synth.html`   **网页版演奏器（单文件，双击即用）**：Web Audio 里跑同一套 KS，指板点/划琴弦、拍击垫、加载 MIDI（四种演奏模式 + 自动变调夹）
 - `docs/调整步骤与对话记录.md` 这条线是怎么一步步调出来的、参数速查表、已知局限（原始对话整理稿）
 - `docs/弯音与揉弦.md`      为什么 pitchwheel 在原架构里无处安放、三条实现路线对比、已实现版的验证数据、可变延迟线骨架
 - `docs/演奏可行性与技巧.md` "能发声"与"人弹得出来"的区别：手指数、换把时间、同弦冲突、变调夹、技巧推测的边界
+- `docs/和弦匹配与指板_修复规划.md` **网页版下一批修复的待办清单**：和弦型命中率只有 2–13% 的原因、品数上限 15→19、和弦库补 7 种性质、指位上限、降八度默认值；带可复现的测量基线（附录 D 是 2026-11-30 的实测复核）
 - `references.md`           论文与资料来源
 
 依赖：`pip install numpy scipy mido`（分析脚本另需 librosa 可选）。
