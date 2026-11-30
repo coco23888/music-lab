@@ -130,7 +130,7 @@ details.adv .note{margin:0}
 <details class="adv" id="adv"><summary>③ 高级选项</summary><div class="in">
 <label class="sl">拨弦力度 <input type="range" id="vel" min="25" max="127" value="90"><b id="velv">90</b></label>
 <label class="sl">拍击音量 <input type="range" id="pv" min="0" max="100" value="35"><b id="pvv">35</b></label>
-<label><input type="checkbox" id="oct" checked>和弦音允许降八度</label>
+<label><input type="checkbox" id="oct">和弦音允许降八度</label>
 <label><input type="checkbox" id="shp" checked>用和弦图型摆手指</label>
 <p class="note">降八度只作用于「可弹」里套上和弦图的那些音：为了不把手按到 6–8 品，允许把和弦音挪低一个八度（音区会变）。关掉后保住 MIDI 原始音高，指板可能落在高把位。关掉「和弦图型」就退回逐音分配，这时不显示和弦名。</p>
 </div></details>
@@ -342,7 +342,7 @@ function pad(k){
 /* ---- 界面 ---- */
 let curKey="C";
 /* 高级选项（播放/指法相关） */
-let allowOct=true,useShapeGrip=true;
+let allowOct=false,useShapeGrip=true;   /* 默认关：不悄悄改音。开了能凑更多和弦型，但约 1/5 的音会低一个八度 */
 function setChord(k,btn){
   chord=k;
   document.querySelectorAll("#chords button").forEach(c=>c.className=c===btn?"on":"");
@@ -570,6 +570,62 @@ const SHAPE_LIST=Object.keys(SHAPES).map(n=>{
   return {n,f,pc:[...pc].sort((a,b)=>a-b),slide:f.every(x=>x>0)};
 });
 const pcKey=arr=>arr.slice().sort((a,b)=>a-b).join(",");
+/* ---- 上下文和弦：按 1.4 s 切段，用「时值加权 + 低音加权 + 常用性质先验」的模板打分 ----
+   目的不是精确转谱，而是给 matchShape 一个「这一段大概是哪个和弦」的软先验：
+   只弹 1–2 个音的窗口也能从上下文拿到名字，不必非凑够 3 个音级。
+   判错不会致命——它只加分/减分，不是硬约束。 */
+const SHARP=["C","C#","D","D#","E","F","F#","G","G#","A","A#","B"];
+const QUAL=[["",[0,4,7],0],["m",[0,3,7],0.2],["7",[0,4,7,10],1],["m7",[0,3,7,10],1.5],
+            ["sus4",[0,5,7],2],["sus2",[0,2,7],2],["add9",[0,2,4,7],2.5],
+            ["maj7",[0,4,7,11],2],["6",[0,4,7,9],2.5],["dim",[0,3,6],3]];
+const CTX_W=1.4;
+function detectChords(plucks){
+  if(!plucks.length)return [];
+  let end=0;for(const n of plucks){const e=n.s+(n.d||0.1);if(e>end)end=e}
+  const out=[];
+  for(let t0=0;t0<end;t0+=CTX_W){
+    const t1=t0+CTX_W,w=Array(12).fill(0);let bass=999;
+    for(const n of plucks){
+      const s=n.s,e=s+Math.max(0.05,n.d||0.1);
+      const ov=Math.min(e,t1)-Math.max(s,t0);
+      if(ov<=0)continue;
+      w[n.n%12]+=ov;                                  /* 时值越长，这一段的"主音"权重越大 */
+      if(n.n<bass)bass=n.n;
+    }
+    let best="",bs=1e-9;
+    if(bass<999){
+      for(let r=0;r<12;r++)for(const[q,iv,pen] of QUAL){
+        let sc=0,hit=0;
+        for(let pc=0;pc<12;pc++){
+          if(iv.indexOf((pc-r+12)%12)>=0){sc+=w[pc];if(w[pc]>0)hit++}
+          else sc-=0.7*w[pc];                          /* 和弦外音扣分，但不到扣死 */
+        }
+        sc-=0.4*(iv.length-hit);                       /* 缺音级扣分 */
+        if(r===bass%12)sc+=0.6;                        /* 低音是根音加分 */
+        sc-=pen;                                       /* 越不常用的性质越难胜出 */
+        if(hit>=2&&sc>bs){bs=sc;best=SHARP[r]+q}
+      }
+    }
+    out.push({t0,t1,name:best});
+  }
+  return out;
+}
+function chordAt(ctx,t){
+  for(let i=0;i<ctx.length;i++){const s=ctx[i];if(t>=s.t0&&t<s.t1)return s.name}
+  return "";
+}
+/* 调内先验：根音落在调的大调音阶上算调内（自然小调的关系大调同样适用） */
+const MAJ_SCALE=[0,2,4,5,7,9,11],ROOT_OF={C:0,D:2,E:4,F:5,G:7,A:9,B:11};
+function chordRootPC(name){
+  const m=/^([A-G])([#♯b♭]?)/.exec(name);if(!m)return -1;
+  const acc=m[2];
+  return (ROOT_OF[m[1]]+(acc==="#"||acc==="♯"?1:acc==="b"||acc==="♭"?-1:0)+12)%12;
+}
+function inKey(name,key){
+  if(!key||!name)return false;
+  const r=chordRootPC(name);if(r<0)return false;
+  return MAJ_SCALE.indexOf((r-key.t+12)%12)>=0;
+}
 function transName(name,t){
   if(!t)return name;
   const m=/^([A-G])([#b]?)(.*)$/.exec(name);if(!m)return name;
@@ -578,9 +634,16 @@ function transName(name,t){
 }
 /* 把一组"实际要弹的音（精确音高）"塞进某张和弦图：每个音都要在图上找到一根弦，
    图上其余按着的弦照样画出来（手是按着整个型的）。同一种型可以整体上移（横按）。 */
-function matchShape(pitches,capo,prevMax,canon){
+const qualOf=nm2=>nm2.replace(/^[A-G][#♯]?/,"");
+/* maxEx   容错：允许窗口里有几个非和弦音（旋律音）——它们不参与型，另找弦落位
+   wantName 上下文给的和弦名，作软先验（不硬绑定，判错也能靠全局最优兜底）
+   key      估出的调性，调内和弦轻微加分 */
+function matchShape(pitches,capo,prevMax,canon,maxEx,wantName,key){
   const want=[...new Set(pitches)];if(!want.length)return null;
-  if(new Set(want.map(m=>m%12)).size<3)return null;      /* 少于三个音级不算和弦 */
+  const nPC=new Set(want.map(m=>m%12)).size;
+  /* 没有上下文时仍要求 3 个音级；有上下文时放宽到 1 个——单音窗口靠上下文定名 */
+  if(nPC<3&&!wantName)return null;
+  const wantQ=wantName?qualOf(wantName):"";
   let best=null;
   for(const sh of SHAPE_LIST){
     const maxF=Math.max.apply(null,sh.f);
@@ -594,24 +657,36 @@ function matchShape(pitches,capo,prevMax,canon){
         const midi=OPEN[s]+capo+f+t;
         (byPC[midi%12]=byPC[midi%12]||[]).push({s,f:f+t,pitch:midi});
       }
-      const used={},pos=[];let ok=true,oct=0;const lim=allowOct?12:0;   /* 关掉"降八度"就只认原始音高 */
+      const used={},pos=[];let ok=true,oct=0,extras=0;const lim=allowOct?12:0;   /* 关掉"降八度"就只认原始音高 */
       for(const m of want){
         let pick=null,bd=1e9;
         for(const c of (byPC[m%12]||[])){
           if(used[c.s])continue;
           const d=Math.abs(c.pitch-m);if(d<=lim&&d<bd){bd=d;pick=c}
         }
-        if(!pick){ok=false;break}
+        if(!pick){
+          /* 这个音不在型里：当作旋律音容错掉，代价 +4，之后由调用方另找弦 */
+          if(extras<(maxEx||0)){extras++;continue}
+          ok=false;break;
+        }
         used[pick.s]=1;oct+=bd/12;pos.push({s:pick.s,f:pick.f,midi:m,pitch:pick.pitch});
       }
       if(!ok)continue;
+      if(!pos.length)continue;
       let fretted=0,maxAbs=0;
       for(let s=0;s<6;s++){const f=sh.f[s]+t;if(f>0)fretted++;if(f>maxAbs)maxAbs=f}
       /* 和弦型不许跑到太高的把位：真人不这么按。超了就跳过这个型/移调，
          回退到逐音指法（发声不变，只是没有和弦名）。逐音旋律音不受此限。 */
       if(capo+maxAbs>GRIP_MAX_ABS)continue;
-      let cost=0.45*maxAbs+1.5*oct+0.6*Math.abs(maxAbs-(prevMax||0))+0.12*fretted;
+      let cost=0.45*maxAbs+1.5*oct+1.0*Math.abs(maxAbs-(prevMax||0))+0.12*fretted+4*extras;
       const nm2=transName(sh.n,t);
+      /* 上下文先验：要轻。给重了会压过"位置低/手不跳"，指法会在把位之间乱跳
+         （实测 -6 时乐队版手位大跳 49→100）。这里只做"同等条件下优先"。 */
+      if(wantName){
+        if(nm2===wantName)cost-=2.5;
+        else if(wantQ&&qualOf(nm2)===wantQ)cost-=1;
+      }
+      if(key&&inKey(nm2,key))cost-=0.8;              /* 调内和弦稍微优先 */
       if(canon){                                  /* 同名只留一种按法：见过的型优先，别的型重罚 */
         const cn=canon[nm2];
         if(cn)cost+=(cn.s===sh.n&&cn.t===t)?-3:6;
@@ -619,7 +694,7 @@ function matchShape(pitches,capo,prevMax,canon){
       if(!best||cost<best.cost){
         const fingers=[];
         for(let s=0;s<6;s++){const f=sh.f[s];if(f>=0)fingers.push({s,f:f+t})}
-        best={cost,name:nm2,shName:sh.n,t,maxAbs,fingers,pos};
+        best={cost,name:nm2,shName:sh.n,t,maxAbs,fingers,pos,extras};
       }
     }
   }
@@ -635,6 +710,8 @@ function assignFingerings(plucks,capo,fold,useShapes,mf){
   const canon={};                                /* 和弦名 → 这首曲子统一用哪种手型 */
   const prevF=[null,null,null,null,null,null];
   const W=0.6;                                   /* 半秒内起音的音一起看：分解和弦也算一个和弦 */
+  /* 上下文：整首曲子先切段判一次和弦、估一次调性。不用形状时（chooseCapo 的评分）不算，省时间。 */
+  const ctx=useShapes?detectChords(plucks):[],key=useShapes?estKey(plucks):null;
   let i=0,n=plucks.length,q=0;
   while(i<n){
     const t0=plucks[i].s;let j=i;
@@ -657,14 +734,23 @@ function assignFingerings(plucks,capo,fold,useShapes,mf){
     }
     let hitGrip=null;
     if(useShapes&&g.length){
-      if(cur&&g.every(x=>cur.pitch.has(x.midi)))hitGrip=cur;      /* 还是这个型，手不松 */
+      /* 手型还罩得住主体就先不松：夹进 1–2 个旋律音不算"换和弦"（真人按着 C 让旋律在另一根弦上走），
+         那些音由下面的容错分支另找弦。只有主体都塞不进去才重新选型。 */
+      let hold=false;
+      if(cur){
+        const miss=g.filter(x=>!cur.pitch.has(x.midi)).length;
+        hold=miss<=2&&miss<g.length;
+      }
+      if(hold)hitGrip=cur;
       else{
         if(cur){lastGrip.until=Math.min(lastGrip.until||t0,t0);cur=null;lastGrip=null}
         if(q<i)q=i;
         while(q<n&&plucks[q].s<t0+W)q++;
         const win=[];
         for(let k=i;k<q;k++){const raw=plucks[k].n;win.push(fold===false?raw:foldMidi(raw,capo,M))}
-        const hit=matchShape(win,capo,prevMax,canon);
+        /* 上下文给名字；窗口里音多时允许 2 个非和弦音，少了只允许 1 个（免得把和弦拆散） */
+        const ctxName=chordAt(ctx,t0),maxEx=win.length>=5?2:1;
+        const hit=matchShape(win,capo,prevMax,canon,maxEx,ctxName,key);
         if(hit){
           cur={name:hit.name,fingers:hit.fingers,pitch:new Map(hit.pos.map(p=>[p.midi,p]))};
           prevMax=hit.maxAbs;
@@ -677,11 +763,22 @@ function assignFingerings(plucks,capo,fold,useShapes,mf){
       }
     }
     if(hitGrip){
+      /* 型占着的弦：只算按品的（空弦那一格可以借给旋律音） */
+      const base=hitGrip.fingers,extraF=[];
+      const busy=new Set(base.filter(f=>f.f>0).map(f=>f.s));
       for(const x of g){
         const p=hitGrip.pitch.get(x.midi);
-        if(!p){skipped++;continue}
-        place[x.k]={s:p.s,f:p.f,n:p.pitch};
+        if(p){place[x.k]={s:p.s,f:p.f,n:p.pitch};continue}
+        /* 被容错掉的旋律音：另找一根型没按的弦，不动和弦型的按法 */
+        let pick=null;
+        for(const o of x.opts){if(!busy.has(o.s)){pick=o;break}}
+        if(!pick)pick=x.opts[0];                       /* 六根弦都被占了，只能借一根 */
+        if(pick){place[x.k]={s:pick.s,f:pick.f,n:x.midi};busy.add(pick.s);
+          extraF.push({s:pick.s,f:pick.f,mel:1})}      /* mel=1：这是旋律音，不属于和弦型 */
+        else skipped++;
       }
+      /* 指板上也要画出来，否则"有声音没圆点"。只改当次的 grip，不动 cur.fingers（那是型本身） */
+      if(extraF.length&&lastGrip)lastGrip.fingers=base.concat(extraF);
     }else if(g.length){
       let best=null;
       function dfs(ix,used,chosen,cost){
@@ -727,7 +824,14 @@ function assignFingerings(plucks,capo,fold,useShapes,mf){
     else if(gr.until==null||gr.until>gr.t+8)gr.until=gr.t+8;
     if(nx&&gr.until>nx.t)gr.until=nx.t;
   }
-  return {place,skipped,folded,spanSum,fretSum,overSum,grips};
+  /* 有多少音的实际发声和"折回后的谱面音高"不一样（被降八度挪过）——状态行要如实说 */
+  let octMoved=0;
+  for(let k=0;k<plucks.length;k++){
+    const p=place[k];if(!p)continue;
+    const want=fold===false?plucks[k].n:foldMidi(plucks[k].n,capo,M);
+    if(p.n!==want)octMoved++;
+  }
+  return {place,skipped,folded,spanSum,fretSum,overSum,grips,octMoved};
 }
 function gripsToChords(grips){
   const out=[];let prev="";
@@ -779,7 +883,10 @@ function loadStatus(plucks,slaps,capo,fold,fing){
   msg+="，约 "+Math.round(end)+" 秒";
   if(plucks.length){
     const a=fing||assignFingerings(plucks,capo,fold);
-    if(a.skipped)msg+="（有 "+a.skipped+" 个音无法分配到六根弦）";
+    const bad=[];
+    if(a.skipped)bad.push(a.skipped+" 个音无法分配到六根弦");
+    if(a.octMoved)bad.push(a.octMoved+" 个音被降了八度（可在高级选项里关掉）");
+    if(bad.length)msg+="（"+bad.join("；")+"）";
   }
   return msg;
 }
@@ -989,5 +1096,5 @@ if(tipBox)document.addEventListener("pointerdown",e=>{if(tipBox.open&&!tipBox.co
 
 window.GuitarSynth={parseMidi,isDrumTrack,trackRole,trackLabel,defaultOpt,collectPlayLists,strumOff,percWave,loadStatus,playMidi,stopMidi,setSong,assignFingerings,foldMidi,playableOn,fretSpan,thinMode,chooseCapo,recalc,
   MAX_FRET,NF,OPEN,CH,SHAPES,KEYCHORDS,pluck,flash,flashBody,slapName,drawBoard,paintNow,paintFingers,curCapo,
-  matchShape,gripsToChords,transName,pretty};
+  matchShape,gripsToChords,transName,pretty,detectChords,chordAt,estKey,inKey,chordRootPC};
 </script></body></html>

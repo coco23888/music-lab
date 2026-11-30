@@ -29,7 +29,7 @@ let js = fs.readFileSync(htmlPath, "utf8").split("<script>")[1].split("</script>
 // --nf 只改「绘制列数」NF；--mf 改「内部绝对品上限」MAX_FRET。2026-11-30 起两者已解耦。
 if (NF) js = js.replace(/const NF=\d+,/, "const NF=" + NF + ",");
 if (MF) js = js.replace(/MAX_FRET=\d+/, "MAX_FRET=" + MF);
-const probe = "const hit=matchShape(win,capo,prevMax,canon);";
+const probe = "const hit=matchShape(win,capo,prevMax,canon,maxEx,ctxName,key);";
 const instrumented = js.includes(probe);
 if (instrumented) js = js.replace(probe, probe + "(window.__log=window.__log||[]).push({win:win.slice(),hit:!!hit,name:hit&&hit.name});");
 else console.warn("！找不到 matchShape 调用点，命中率统计跳过（代码结构变了，请更新 probe）");
@@ -77,9 +77,22 @@ for (const p of midis) {
     const q = nm.replace(/^[A-G]#?/, "") || "大三和弦"; mq[q] = (mq[q] || 0) + 1;
   });
   const fr = a.place.filter(Boolean).map((x) => x.f).filter((f) => f > 0);          // 按下去的音（相对变调夹的品）
+  // 音高校验：落位的实际发声 vs 折回后的谱面音高。差八度 = 降八度选项造成的；差半音 = 假命中
+  let tot = 0, octShift = 0, pcBad = 0;
+  for (let k = 0; k < th.length; k++) {
+    const p = a.place[k]; if (!p) continue; tot++;
+    const want = G.foldMidi(th[k].n, capo), d = p.n - want;
+    if (d === 0) continue;
+    if (Math.abs(d) % 12 === 0) octShift++; else pcBad++;
+  }
   // 超出指板可见窗口的音：窗口覆盖相对 0..NF-1（绝对 capo..capo+NF-1）
   const beyond = a.place.filter(Boolean).filter((x) => x.f > G.NF - 1).length;
-  const named = a.grips.filter((g) => g.name), nabs = named.map((g) => capo + Math.max(...g.fingers.map((f) => f.f)));
+  // 只算和弦型本身的按法；fingers 里 mel=1 的是容错落位的旋律音，不属于型
+  const named = a.grips.filter((g) => g.name);
+  const nabs = named.map((g) => {
+    const own = g.fingers.filter((f) => !f.mel).map((f) => f.f);
+    return own.length ? capo + Math.max(...own) : null;
+  }).filter((x) => x != null);
   // 手位大跳：相邻有按品的组，中心相差 >5 品
   let jumps = 0, prev = null;
   for (let i = 0; i < th.length;) {
@@ -100,4 +113,5 @@ for (const p of midis) {
   console.log(`   命名和弦型 ${named.length} 个: 最高指位 ${nabs.length ? Math.max(...nabs) : "-"} 品，≥8品占 ${pct(nabs, (x) => x >= 8)}`);
   console.log(`   逐音指法(不用和弦型): ${rows.join(" | ")}；手位大跳(>5品) ${jumps} 次；当前无法分配 ${a.skipped}`);
   console.log(`   超出可见窗口(相对 >${G.NF - 1} 品，指板画不到): ${beyond} 个音`);
+  console.log(`   音高校验(${tot} 个落位): 与折回后谱面一致 ${tot - octShift - pcBad}，差八度 ${octShift}，差半音 ${pcBad}${pcBad ? "  ← 假命中！" : ""}`);
 }
