@@ -10,10 +10,16 @@ html{scroll-padding-top:env(safe-area-inset-top,0px)}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.5 -apple-system,BlinkMacSystemFont,"PingFang SC","Noto Sans SC","Microsoft YaHei",sans-serif}
 main{max-width:560px;margin:0 auto;padding:16px}
-h1{font-size:20px;margin:6px 0 2px}.sub{color:var(--mut);font-size:13px;margin:0 0 14px}
+header{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:2px 2px 10px}
+h1{font-size:19px;margin:0;min-width:0}
 section{background:var(--card);border:1px solid var(--ln);border-radius:14px;padding:12px;margin-bottom:12px}
 h2{font-size:14px;margin:0 0 8px;color:var(--mut);font-weight:600}
-.chips,.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.row{margin-top:10px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:10px}
+/* 和弦按钮：10 个按钮在一个容器里。宽屏一行放得下就排一行；手机屏排 5×2 等宽键位，
+   两行都撑满——既不会出现单个挂在第二行，也不会右侧空一大片 */
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chips button{padding:5px 9px;min-height:38px;font-size:15px;flex:1 1 auto;white-space:nowrap;min-width:0}
+@media (max-width:575px){.chips{display:grid;grid-template-columns:repeat(5,1fr);gap:8px}.chips button{padding:5px 4px;flex:none}}
 button,select,.fb{font:inherit;color:var(--fg);background:var(--bg);border:1px solid var(--ln);border-radius:10px;padding:8px 12px;min-height:40px;cursor:pointer}
 button.on{background:var(--acc);color:var(--on);border-color:var(--acc)}
 input[type=file]{display:none}input[type=range]{width:110px;vertical-align:middle;accent-color:var(--acc)}
@@ -45,9 +51,8 @@ label{font-size:13px;color:var(--mut)}
 #cs:empty{display:none}
 #cs{font-size:13px;margin:8px 0 0;min-height:26px;display:flex;gap:6px;align-items:center;flex-wrap:wrap}
 #cs b{background:var(--acc);color:var(--on);border-radius:8px;padding:1px 10px;font-size:15px}
-#cs b.off{background:transparent;color:var(--mut);border:1px dashed var(--ln);font-weight:500}
-#cs b.off::after{content:" 余音";font-size:11px;opacity:.8}
 #now b.solo{background:transparent;color:var(--mut);font-weight:500}
+#cs b.solo{background:transparent;color:var(--mut);font-weight:500;border:1px dashed var(--ln);padding:1px 10px;font-size:15px;border-radius:8px}
 #cs span{color:var(--mut)}
 .lg{font-size:11.5px;color:var(--mut);margin:8px 2px 0;display:flex;gap:12px;flex-wrap:wrap}
 .lg i{display:inline-block;width:11px;height:11px;border-radius:50%;background:var(--dot);vertical-align:-1px;margin-right:3px}
@@ -66,9 +71,12 @@ label{font-size:13px;color:var(--mut)}
 @keyframes bh{0%{transform:scale(1.04);filter:brightness(1.45)}100%{transform:scale(1);filter:brightness(1)}}
 #st{font-size:13px;color:var(--mut)}
 .note{font-size:12px;color:var(--mut);margin:4px 2px}
-details.tip{font-size:13px;color:var(--mut);margin:6px 0 0}
-details.tip summary{cursor:pointer;list-style:none;padding:4px 10px;border:1px solid var(--ln);border-radius:999px;display:inline-block}
-details.tip ul{margin:8px 0 0;padding:10px 12px 10px 28px;background:var(--bg);border:1px solid var(--ln);border-radius:12px;color:var(--fg)}
+details.tip{font-size:13px;color:var(--mut);position:relative;flex:none}
+details.tip summary{cursor:pointer;list-style:none;padding:5px 12px;border:1px solid var(--ln);border-radius:999px;white-space:nowrap}
+details.tip summary::-webkit-details-marker{display:none}
+details.tip[open] summary{border-color:var(--acc);color:var(--acc)}
+details.tip ul{margin:8px 0 0;padding:10px 14px 10px 30px;background:var(--card);border:1px solid var(--ln);border-radius:12px;color:var(--fg);position:absolute;right:0;top:100%;width:min(330px,calc(100vw - 34px));z-index:9;box-shadow:0 10px 28px rgba(0,0,0,.14);line-height:1.55}
+details.tip li+li{margin-top:6px}
 details.adv{margin:0 0 12px;background:var(--card);border:1px solid var(--ln);border-radius:14px}
 details.adv>summary{cursor:pointer;list-style:none;padding:11px 13px;font-size:14px;font-weight:600;color:var(--mut);display:flex;align-items:center;justify-content:space-between}
 details.adv>summary::-webkit-details-marker{display:none}
@@ -90,26 +98,21 @@ details.adv .note{margin:0}
 .tr input[type=checkbox]{width:18px;height:18px;flex:none;accent-color:var(--acc)}
 .tr select.drm{min-height:36px;padding:6px 10px}
 </style></head><body><main>
-<h1>吉他物理建模合成器</h1>
-<p class="sub">不是录音采样：每个音都由 Karplus-Strong 算法在你的设备上实时计算。</p>
+<header><h1>吉他物理建模合成器</h1>
 <details class="tip"><summary>ⓘ 提示</summary><ul>
 <li>选和弦后点按/划过琴弦；电脑键盘 1–6 拨弦，↓↑ 扫弦，Z X C 拍击。</li>
-<li>指板上的圆点：实心=按品，空心=空弦；点会停在按住的品上，亮起的整行才是正在拨的那根弦。竖条标出变调夹夹在哪一品。</li>
-<li>MIDI 不含弦和品：「可弹」按手移动最小估指法；「双声部」「旋律」只留最高/最低。</li>
-<li>变调夹选「自动」会按整首曲子挑一个固定值，不会中途切换。</li>
-<li>鼓轨自动当拍击：通道 10（或名字含 drum / 鼓）的轨道，按 GM 鼓号分到琴箱、面板、闷弦三类。轨道列表里可改成「去掉」或「当拨弦」。</li>
-<li>没有鼓轨就没有拍击（MIDI 里没写鼓，算法也变不出来）；这时可以用下面的 咚 / 啪 / 嗒 手动拍。</li>
-<li>载入 MIDI 后可按轨道勾选；鼓轨默认拍击琴身。播放时按六根弦实时拨响，同时起音会从低到高稍微错开。</li>
-<li>「可弹」先把半秒内起音的音拿去套和弦图：套上就按整型摆手指、名字就是这张图；套不上才逐音分配，这时不显示和弦名。和弦名是手型，变调夹 1 时「Em」听起来是 Fm。</li>
-<li>同一个和弦名能有好几种按法（开放型 / 横按型）。为了不来回变，一首曲子里同名和弦只用第一次定下的那种。</li>
-<li>顶部和弦条反映手是不是真按在这个型上：按着=实心，松开去弹单音=虚框＋「余音」；这时下面那行写「单音」。</li>
-<li>没声音请查手机静音开关与音量。音色是近似匹配，不等于真实吉他。</li></ul></details>
+<li>圆点：实心=按品，空心=空弦（不按品，有变调夹就是夹子那一格）；单个音落在空弦上也正常。点停在按住的品上，亮起的整行才是正在拨的弦，竖条是变调夹。</li>
+<li>MIDI 不含弦和品：「可弹」按手移动最小估指法（半秒内起音的音一起套和弦图，套上就按整型摆手指，名字就是这张图）；「双声部」「旋律」只留最高/最低。</li>
+<li>同一个和弦名能有好几种按法，一首曲子里只用第一次定下的那种。和弦名是手型、而且是靠模板匹配估的（指弹里 sus 类会偏多）：变调夹 1 时「Em」听起来是 Fm。</li>
+<li>变调夹「自动」按整首曲子挑一个固定值，不会中途切换。</li>
+<li>鼓轨（通道 10 或名字含 drum、鼓）自动当拍击，按 GM 鼓号分琴箱、面板、闷弦；轨道列表里可改成「去掉」或「当拨弦」。没有鼓轨就没有拍击，这时用下面 咚 / 啪 / 嗒 手动拍。</li>
+<li>顶部和弦条跟着手走：几个音正好对得上某张和弦图（例如 Em 的 0-2-2-0-0-0）才写和弦名；对不上（只按 1 根、或几个音凑不成和弦）就写「1 个音 / 2 个音」，不硬套名字、也不会挂上一个和弦。</li>
+<li>每个音都是 Karplus-Strong 在你设备上实时算出来的，不是录音采样。没声音请查手机静音开关与音量。</li></ul></details></header>
 <section><h2>① 选和弦（决定每根弦按哪个品）</h2><div class="chips" id="chords"></div>
-<div class="chips" id="extra"></div>
 <div class="row"><label>调 <select id="keySel"></select></label><label>变调夹 <select id="capo"></select></label></div>
 <div id="cs"></div>
 <div id="board"></div>
-<div class="lg"><span><i></i>按品</span><span><i class="o"></i>空弦</span><span><i class="b"></i>变调夹</span><span>亮行=正在拨的弦</span></div>
+<div class="lg"><span><i></i>按品</span><span><i class="o"></i>空弦</span><span><i class="b"></i>变调夹</span><span>亮行=正在拨的弦</span><span>和弦名=估计</span></div>
 <div id="now"></div>
 <div class="row"><button id="dn" title="从低音弦到高音弦">↓ 扫弦</button><button id="up">↑ 扫弦</button></div>
 <div class="row pads"><button data-k="kick" title="拍琴箱，低沉（Z）">咚</button><button data-k="knock" title="拍面板（X）">啪</button><button data-k="chk" title="闷弦（C）">嗒</button></div>
@@ -228,24 +231,27 @@ function paintFingers(fingers){
   }
 }
 /* 底部：当前和弦 + 六根弦各按几品（刚拨的那格高亮） */
-function paintNow(now,name,solo){
+function paintNow(now,name,label){
   const capo=curCapo();
-  const label=solo?"单音":pretty(name||(playing?"—":chord));
-  let h="<b"+(solo?' class="solo"':"")+">"+label+"</b>";
+  const text=label||pretty(name||(playing?"—":chord));
+  let h="<b"+(label?' class="solo"':"")+">"+text+"</b>";
   for(let s=5;s>=0;s--){
     const f=playing?shown[s]:(CH[chord][s]<0?-1:CH[chord][s]+capo);
     h+="<u"+(now!=null&&now-plk[s]<0.2?' class="p"':"")+">"+SL[s]+" "+(f<0?(playing?"–":"×"):(f===capo?"空":f))+"</u>";
   }
   if(h!==lastNow){$("now").innerHTML=h;lastNow=h}
 }
-function paintCS(hold){
+/* 顶部和弦条：只写"手现在按着的型"。没套上和弦图就直接说手上有几个音，不挂上一个和弦 */
+function paintCS(hold,label){
   const c=songCs;if(!playing||!c.length)return;
-  let h="";
-  if(si<0){for(let k=0;k<4&&k<c.length;k++)h+="<span>→ "+pretty(c[k].name)+"</span>"}   /* 还没到第一个和弦：都当"下一个" */
-  else for(let k=0;k<4&&si+k<c.length;k++)
-    h+=(k?"<span>→ "+pretty(c[si+k].name)+"</span>":(hold?"<b>":"<b class=\"off\">")+pretty(c[si].name)+"</b>");
+  let h="",from=0;
+  if(hold&&si>=0){h="<b>"+pretty(c[si].name)+"</b>";from=si+1}
+  else{h='<b class="solo">'+(label||"0 个音")+"</b>";from=si<0?0:si+1}
+  for(let k=from;k<c.length&&k<from+4;k++)h+="<span>→ "+pretty(c[k].name)+"</span>";
   $("cs").innerHTML=h;
 }
+/* 没套上和弦图时只说实话：手上按着几个音。一个音不叫和弦，别硬套名字 */
+function gripLabel(f){const n=f?f.length:0;return n+" 个音"}
 function refreshString(i){
   const el=document.querySelector('.s[data-i="'+i+'"]'),info=midiUi[i];if(!el)return;
   const nt=el.querySelector(".nt");
@@ -271,7 +277,9 @@ function clearMidiUi(){
 function pluck(i,midi,vel,when,meta){
   const src=ctx.createBufferSource(),g=ctx.createGain();
   const dur=meta&&meta.dur?Math.min(5,Math.max(0.4,meta.dur+1.5)):5;   /* 短音不预渲染 5 s，手机上省算力 */
-  src.buffer=toBuf(ks(hz(midi),dur,vel));
+  const y=ks(hz(midi),dur,vel),nf=Math.min(y.length,Math.floor(0.04*ctx.sampleRate));
+  for(let j=0;j<nf;j++)y[y.length-nf+j]*=1-(j+1)/nf;   /* 末端 40 ms 淡出：截断处还残留 −27～−42 dB，硬切会有轻微"咔" */
+  src.buffer=toBuf(y);
   g.gain.value=0.55*vel;src.connect(g);g.connect(master);
   const pv=cur[i];if(pv){pv.g.gain.setTargetAtTime(0,when,0.02);try{pv.s.stop(when+0.2)}catch(e){}}
   cur[i]={s:src,g};src.start(when);
@@ -315,20 +323,20 @@ let curKey="C";
 let allowOct=true,useShapeGrip=true;
 function setChord(k,btn){
   chord=k;
-  document.querySelectorAll("#chords button,#extra button").forEach(c=>c.className=c===btn?"on":"");
+  document.querySelectorAll("#chords button").forEach(c=>c.className=c===btn?"on":"");
   drawBoard();ensure();strum(1);
 }
+/* 全部和弦按钮放同一个容器里，宽度够就自动回流，不会出现"第二行右边空一大片" */
 function buildChords(){
   const box=$("chords");box.innerHTML="";
   KEYCHORDS[curKey].forEach((k,i)=>{
     const b=document.createElement("button");b.textContent=pretty(k);b.title="第 "+(i+1)+" 级";
     if(k===chord)b.className="on";
     b.onclick=()=>setChord(k,b);box.appendChild(b)});
-  const box2=$("extra");box2.innerHTML="";
   Object.keys(EXTRA).forEach(k=>{
-    const b=document.createElement("button");b.textContent=pretty(k);
+    const b=document.createElement("button");b.textContent=pretty(k);b.title="常用加音和弦";
     if(k===chord)b.className="on";
-    b.onclick=()=>setChord(k,b);box2.appendChild(b)});
+    b.onclick=()=>setChord(k,b);box.appendChild(b)});
 }
 {const sel=$("keySel");Object.keys(KEYCHORDS).forEach(k=>{const o=document.createElement("option");o.value=k;o.textContent=k+" 调";sel.appendChild(o)});
  sel.value=curKey;sel.onchange=()=>{curKey=sel.value;buildChords()}}
@@ -441,7 +449,19 @@ function collectPlayLists(tracks,opts){
   });
   plucks.sort((a,b)=>a.s-b.s||a.n-b.n);
   slaps.sort((a,b)=>a.s-b.s||a.n-b.n);
-  return {plucks,slaps};
+  return {plucks:dedupePlucks(plucks),slaps};
+}
+/* 同一时刻（8 ms 内）同一音高只留一个：多轨叠放时同一句会叠两份，波形相加等于 +6 dB，
+   顶到压缩器前面就是电平跳动和互调失真（乐队版实测 19 处）。留时值更长、力度更大的那份。 */
+function dedupePlucks(ns){
+  const out=[];
+  for(const x of ns){let hit=false;
+    for(let i=out.length-1;i>=0&&x.s-out[i].s<0.008;i--)if(out[i].n===x.n){
+      if(x.d>out[i].d)out[i].d=x.d;
+      if(x.v>out[i].v)out[i].v=x.v;
+      hit=true;break}
+    if(!hit)out.push(x)}
+  return out;
 }
 function strumOff(ns){
   const off=new Array(ns.length).fill(0),ord=ns.map((_,i)=>i).sort((a,b)=>ns[a].s-ns[b].s||ns[a].n-ns[b].n);let i=0;
@@ -668,7 +688,7 @@ function assignFingerings(plucks,capo,fold,useShapes){
     }
     i=j+1;
   }
-  /* 单音的圆点只按一下；和弦型按到下一次换型 */
+  /* 没有和弦名的指法，圆点只按一下；和弦型按到下一次换型 */
   for(let k=0;k<grips.length;k++){
     const gr=grips[k],nx=grips[k+1];
     if(!gr.name)gr.until=gr.t+Math.max(gr.dur||0.4,0.45);
@@ -682,15 +702,39 @@ function gripsToChords(grips){
   for(const g of grips)if(g.name&&g.name!==prev){out.push({t:g.t,name:g.name});prev=g.name}
   return out;
 }
-/* 自动变调夹：只看"按不到的少了多少"和"手指实际按到第几品"。
-   不能直接比相对品号——变调夹越高、相对品号越小，会让它永远倾向最高档。
-   这里用逐音搜索（不跑和弦型），只求快。 */
-function chooseCapo(plucks,fold){
-  let bc=0,bv=Infinity;
-  for(let c=0;c<=7;c++){
-    const a=assignFingerings(plucks,c,fold,false);
-    const cost=a.skipped*100+a.overSum*2;
-    if(cost<bv-1e-9){bv=cost;bc=c}
+/* 自动变调夹：整首只算一次，与「可弹 / 双声部 / 旋律」无关——夹几品是曲子的属性，不该换档位就变。
+   先按"按不到的音"和"手指实际按到第几品"算基础代价；各档打平时再用估出的调性决胜：
+   夹上之后落在 C/G/Am/Em 这些能靠空弦把位弹的调，才像真人会夹的位置。 */
+const KP_MAJ=[6.35,2.23,3.48,2.33,4.38,4.09,2.52,5.19,2.39,3.66,2.29,2.88],
+      KP_MIN=[6.33,2.68,3.52,5.38,2.60,3.53,2.54,4.75,3.98,2.69,3.34,3.17];
+function estKey(plucks){                       /* Krumhansl-Schmuckler 音级直方图 × 调性模板 */
+  const h=Array(12).fill(0);
+  for(const n of plucks)h[n.n%12]+=Math.max(0.1,Math.min(n.d,2));
+  let best={t:0,minor:false},bs=-2;
+  for(let t=0;t<12;t++)for(const[mi,P]of[[0,KP_MAJ],[1,KP_MIN]]){
+    const a=h.map((_,i)=>h[(i+t)%12]),ma=a.reduce((x,y)=>x+y)/12,mp=P.reduce((x,y)=>x+y)/12;
+    let num=0,da=0,dp=0;
+    for(let i=0;i<12;i++){num+=(a[i]-ma)*(P[i]-mp);da+=(a[i]-ma)**2;dp+=(P[i]-mp)**2}
+    const r=num/Math.sqrt(da*dp+1e-12);if(r>bs){bs=r;best={t,minor:mi===1}}}
+  return best;
+}
+/* 易按程度：C/G/Am/Em 全空弦和弦最好；D/Dm 次之；A、E 横按多；其余调要大横按 */
+const EASY_MAJ={0:0,7:0,2:5,9:8,4:12},EASY_MIN={9:0,4:0,2:5};
+function keyEase(key,capo){const t=((key.t-capo)%12+12)%12,e=(key.minor?EASY_MIN:EASY_MAJ)[t];return e==null?30:e}
+function chooseCapo(plucks){
+  const ps=thinMode(plucks,"play"),key=estKey(ps),costs=[];
+  let bv=Infinity;
+  for(let c=0;c<=5;c++){                       /* 上限 5 品：真人几乎不会夹更高，搜到 7 品只会给出没法弹的答案 */
+    const a=assignFingerings(ps,c,true,false);
+    const cost=a.skipped*100+a.overSum*2;      /* overSum = 手指按在 7 品以上的累计品距 */
+    costs[c]=cost;if(cost<bv)bv=cost;
+  }
+  const tol=bv*0.03+8;                         /* 3% 或 8 点以内算打平，否则基础代价说了算 */
+  let bc=0,be=Infinity;
+  for(let c=0;c<=5;c++){
+    if(costs[c]>bv+tol)continue;
+    const e=keyEase(key,c);
+    if(e<be-1e-9){be=e;bc=c}
   }
   return bc;
 }
@@ -713,7 +757,7 @@ function recalc(){
   if(!midiDoc){drawBoard();return}
   const {plucks,slaps}=currentLists();
   const th=thinMode(plucks,mode),fold=mode!=="all";
-  planCapo=capoSel<0?chooseCapo(th,fold):capoSel;
+  planCapo=capoSel<0?chooseCapo(plucks):capoSel;
   const fing=assignFingerings(th,planCapo,fold,useShapeGrip);
   songCs=gripsToChords(fing.grips);
   drawBoard();
@@ -806,7 +850,7 @@ function playMidi(){
   const {plucks,slaps}=collectPlayLists(midiDoc.tracks,trackOpts);
   if(!plucks.length&&!slaps.length){$("st").textContent="请先勾选要播放的轨道";return}
   const th=thinMode(plucks,mode),fold=mode!=="all";
-  const capo=capoSel<0?chooseCapo(th,fold):capoSel;
+  const capo=capoSel<0?chooseCapo(plucks):capoSel;
   planCapo=capo;manCapo=capoSel<0?0:capoSel;     /* 手按和弦时用 planCapo，见 curCapo() */
   const off=strumOff(th);
   const fing=assignFingerings(th,capo,fold,useShapeGrip);
@@ -819,7 +863,7 @@ function playMidi(){
   let next=0,lastHit="",finished=false;
   const t0=ctx.currentTime+0.08;
   endAt=t0+songEnd+2.2;playing=true;si=-1;grips=fing.grips;songCs=gripsToChords(grips);
-  drawBoard();                                   /* 先置 playing 再画，否则会留下手按和弦的圆点 */
+  drawBoard(capo);                               /* 先置 playing 再画，否则会留下手按和弦的圆点；变调夹列也按实际值画 */
   for(let i=0;i<6;i++)refreshString(i);
   const skipMsg=fing.skipped?("（有 "+fing.skipped+" 个音无法分配到六根弦）"):"";
   const skipUntil=performance.now()+4000;
@@ -842,7 +886,7 @@ function playMidi(){
   }
   function fire(ev){
     const when=t0+ev.s,now=ctx.currentTime;
-    if(when<now-0.05)return;
+    if(when<now-0.3)return;    /* 主线程卡一下会晚到；50 ms 就丢会让整拍消失，但放宽太多又会在卡顿后一次补放一坨 */
     const at=Math.max(when,now);
     if(ev.kind==="pluck"){
       if(!ev.p)return;
@@ -865,7 +909,7 @@ function playMidi(){
     }else if(now<endAt)workTimer=setTimeout(pump,120);
     else finish();
   }
-  let lastStatus=performance.now(),gidx=-1,lastHold=null;
+  let lastStatus=performance.now(),gidx=-1,lastHold=null,lastLab=null;
   function paintUI(){
     if(gen!==playGen)return;
     const score=ctx.currentTime-t0;
@@ -874,12 +918,12 @@ function playMidi(){
     const act=g&&score<g.until?g:null;
     paintFingers(act?act.fingers:null);
     let k=si;while(k+1<songCs.length&&songCs[k+1].t<=score)k++;
-    const hold=!!(act&&act.name);
-    if(k!==si||hold!==lastHold){si=k;lastHold=hold;paintCS(hold)}
-    paintNow(ctx.currentTime,act?act.name:"",!!(act&&!act.name));
+    const hold=!!(act&&act.name),lab=act?(act.name?null:gripLabel(act.fingers)):gripLabel(null);
+    if(k!==si||hold!==lastHold||lab!==lastLab){si=k;lastHold=hold;lastLab=lab;paintCS(hold,lab)}
+    paintNow(ctx.currentTime,act?act.name:"",lab);
   }
   $("st").textContent="播放中…"+(skipMsg||"");
-  paintCS();paintUI();
+  paintUI();
   pump();
   timer=setInterval(()=>{
     if(gen!==playGen)return;
@@ -907,6 +951,9 @@ $("shp").onchange=e=>{
 };
 
 drawBoard();
+/* 提示是浮层，点别处就收起来，免得一直盖住指板 */
+const tipBox=document.querySelector("details.tip");
+if(tipBox)document.addEventListener("pointerdown",e=>{if(tipBox.open&&!tipBox.contains(e.target))tipBox.open=false});
 
 window.GuitarSynth={parseMidi,isDrumTrack,trackRole,trackLabel,defaultOpt,collectPlayLists,strumOff,percWave,loadStatus,playMidi,stopMidi,setSong,assignFingerings,foldMidi,playableOn,fretSpan,thinMode,chooseCapo,recalc,
   MAX_FRET,NF,OPEN,CH,SHAPES,KEYCHORDS,pluck,flash,flashBody,slapName,drawBoard,paintNow,paintFingers,curCapo,
