@@ -1,0 +1,16 @@
+# 采样不入库（约 11 MB，tools/fetch_samples.py 可复现）
+data/samples/
+web/assets_samples/
+
+# 自检截图
+web/_shots/
+
+# Python
+__pycache__/
+*.pyc
+
+# 打包产物（APK 12 MB，build/ 里还有三份中间包）
+dist/
+android/build/
+*.apk
+*.idsig
