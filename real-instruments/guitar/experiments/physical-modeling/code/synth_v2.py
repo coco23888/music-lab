@@ -35,9 +35,17 @@ def hz(n):
     return 440.0 * 2 ** ((n - 69) / 12)
 
 
-def pluck(freq, dur, rate_db=9.0, vel=0.8, pick_pos=0.15, seed=None, dark=0.0):
+def pluck(freq, dur, rate_db=9.0, vel=0.8, pick_pos=0.15, seed=None, dark=0.0, kcomp=False):
     """单个拨弦音。rate_db: 基频衰减速度(dB/秒)；vel: 0~1，越大音头越亮。
     dark: 额外的高频衰减(0~1)，拨弦位置靠琴桥、粗弦、指甲薄都会更亮/更暗，用它微调。
+    kcomp: 补偿"两点平均"在基频处的额外损耗（默认关，见下）。
+
+    回路的低通是两点平均 (0.5+0.5z^-1)，它在基频处的幅度是 cos(πf/fs)，**每圈**都要再乘一次，
+    折算成 dB/秒 ≈ 4.343·(πf/fs)²·f：110 Hz 只有 0.03，523 Hz 是 3.2，880 Hz 到 15——
+    所以名义 5.5 dB/秒的高音实际衰减 20.5 dB/秒。kcomp=True 把 1/cos 补进每圈增益。
+    注意：标定的 rate0/alpha 是对着参考录音拟合的，拟合本身吸收了这个伪影，
+    直接开补偿会让高音比参考录音更"长"；而且 g 有 0.99995 上限，≥700 Hz 补不满。
+    要真修得重新拟合 rate0/alpha，所以这里只做成开关，默认关。
     """
     rng = np.random.default_rng(seed)
     D = FS / freq - 0.5                 # 总延迟 = N + 0.5(两点平均) + d(全通)
@@ -45,6 +53,8 @@ def pluck(freq, dur, rate_db=9.0, vel=0.8, pick_pos=0.15, seed=None, dark=0.0):
     d = D - N
     C = (1 - d) / (1 + d)
     g = min(10 ** (-rate_db / (20 * freq)), 0.99995)   # 每圈增益 ← dB/秒
+    if kcomp:
+        g = min(g / np.cos(np.pi * freq / FS), 0.99995)
 
     exc = rng.uniform(-1, 1, N + 2)
     a_lp = np.clip(0.1 + 0.7 * (1 - vel) + dark, 0.0, 0.92)   # 轻拨/粗弦 → 低通更强 → 更暗
@@ -214,7 +224,8 @@ def finger_tweak(st, fr):
 
 def render(notes, rate0=5.5, alpha=0.3, release=10.0, max_ring=8.0,
            strum=True, step2=0.025, step3=0.030, restrike_fade=0.04, body_on=True, eq=None,
-           body_modes=BODY_MODES, fingers=None, expr=None, artic=None, drum_events=None, perc_gain=0.5):
+           body_modes=BODY_MODES, fingers=None, expr=None, artic=None, drum_events=None, perc_gain=0.5,
+           kcomp=False):
     """notes: [(起始, 时值, 音高, 力度)]，fingers: 与 notes 同序的 (弦, 品, 跨度) 或 None。"""
     notes = sorted(notes)
     if fingers is not None and len(fingers) != len(notes):
@@ -250,7 +261,7 @@ def render(notes, rate0=5.5, alpha=0.3, release=10.0, max_ring=8.0,
             elif art["kind"] == "slide":
                 vel *= 0.6
                 dark += 0.12
-        y = pluck(f0, L, rate_db=rate, vel=vel, seed=n * 7 + int(s * 100), dark=dark)
+        y = pluck(f0, L, rate_db=rate, vel=vel, seed=n * 7 + int(s * 100), dark=dark, kcomp=kcomp)
         if art is not None and art["kind"] == "slide" and art["ref"]:
             tt = np.arange(len(y)) / FS
             delta = 12 * np.log2(hz(art["ref"]) / f0)          # 起点音高相对目标的半音差
@@ -307,6 +318,9 @@ if __name__ == "__main__":
                     help="推测并渲染连音/滑音（自动启用 --fingering；MIDI 无此信息，属猜测）")
     ap.add_argument("--vib-cents", type=float, default=15.0, help="揉弦幅度(音分)")
     ap.add_argument("--vib-rate", type=float, default=5.5, help="揉弦频率(Hz)")
+    ap.add_argument("--kcomp", action="store_true",
+                    help="补偿两点平均在基频处的额外损耗（>=700Hz 受 g 上限补不满）；"
+                         "会改变已标定的 rate0/alpha 语义，默认关，见 analysis/measure_ks_decay.py")
     a = ap.parse_args()
 
     import json
@@ -374,6 +388,7 @@ if __name__ == "__main__":
     audio = render(notes, a.rate0, a.alpha, a.release,
                    strum=not a.no_strum, step2=a.strum2, step3=a.strum3, eq=eq,
                    body_modes=body_modes, body_on=a.body != "off", fingers=fingers,
-                   expr=expr, artic=artic, drum_events=drum_events, perc_gain=a.perc_gain)
+                   expr=expr, artic=artic, drum_events=drum_events, perc_gain=a.perc_gain,
+                   kcomp=a.kcomp)
     wavfile.write(a.wav_out, FS, (audio * 32767).astype(np.int16))
     print(f"→ {a.wav_out} ({len(audio) / FS:.1f} 秒)")

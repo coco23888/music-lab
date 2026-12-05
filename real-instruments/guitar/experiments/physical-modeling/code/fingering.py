@@ -58,14 +58,21 @@ def tuning(capo=0):
 
 
 def note_range(capo=0):
-    t = tuning(capo)
-    return t[0], t[-1] + MAX_FRET
+    """可发声的音域。上限**不随 capo 上移**：指板最高音始终是 1 弦 MAX_FRET 品（绝对品），
+    夹到第 N 品只是把下限抬高 N 个半音、把能用的品数减掉 N。
+    写成 t[-1]+MAX_FRET 会让 capo 越高越"凭空多出高音"（capo 5 就能按出绝对 24 品）。"""
+    return TUNING[0] + capo, TUNING[-1] + MAX_FRET
 
 
-def _playable(n, tun=None):
-    """该音高在所有弦上能按出的 (弦, 品) 列表。品号是"相对变调夹"的。"""
+def _playable(n, tun=None, capo=None):
+    """该音高在所有弦上能按出的 (弦, 品) 列表。品号是"相对变调夹"的。
+
+    约束是**绝对品** capo+f <= MAX_FRET —— 相对 19 品在 capo 5 时是绝对 24 品，琴上没有这一格。
+    capo 缺省从 tun 反推（tun 已经是抬过的空弦音），所以老调用点不用改。"""
     tun = tun or TUNING
-    return [(i, n - o) for i, o in enumerate(tun) if 0 <= n - o <= MAX_FRET]
+    if capo is None:
+        capo = tun[0] - TUNING[0]
+    return [(i, n - o) for i, o in enumerate(tun) if 0 <= n - o <= MAX_FRET - capo]
 
 
 def fold_range(note: int, capo=0) -> tuple[int, int]:
@@ -205,8 +212,10 @@ def adapt(notes, fold=True, max_poly=N_STRINGS, max_span=SPAN_MAX, simplify=True
         keep = list(range(len(grp)))
         while True:
             if len(keep) > max_poly:
-                worst = min(keep, key=lambda i: (grp[i][3], -abs(grp[i][2] - 60)))
-                keep.remove(worst)
+                # 压薄与"跨度收窄"走同一个规则：保最低音与最高音，中间声部里力度小的先走。
+                # 旧写法是 min(keep, key=(力度, -abs(音高-60)))，等力度时先丢离中央 C 最远的，
+                # 也就是贝斯和旋律——8 音和弦压到 6 音，被丢的恰好是这两头。
+                keep.remove(_drop_one(grp, keep))
                 report["dropped"] += 1
                 continue
             best = _best_shape(grp, keep, prev_frets, tun, dt, prev_center)
