@@ -29,7 +29,7 @@ label{font-size:13px;color:var(--mut)}
 .hd,.s{display:flex;align-items:center}
 .hd{height:14px;font-size:10px;color:var(--mut)}
 .hd b{flex:1;text-align:center;font-weight:400;min-width:0;letter-spacing:-.3px}
-.hd .lb{width:13px;flex:none}
+.hd .lb{width:13px;flex:none}.hd .nt{display:none}
 .s{height:44px}
 .lb{width:13px;font-size:10px;color:var(--mut);flex:none;text-align:center}
 .fr{flex:1;display:flex;height:100%;position:relative;min-width:0}
@@ -45,6 +45,9 @@ label{font-size:13px;color:var(--mut)}
 .c.open::after{background:var(--card);border:1.5px solid var(--dot)}
 .s.mute{opacity:.45}
 .s.busy .lb{color:var(--acc);font-weight:700}
+.nt{width:44px;font-size:11px;text-align:right;padding-right:5px;font-weight:600;flex:none;white-space:nowrap;overflow:hidden;color:var(--mut);display:none}
+/* 高级开关：默认关（那列白占 44px 横向空间）；打开后指板变窄，换来看得见每根弦发什么音 */
+#board.names .nt{display:block}
 .s.hit{background:color-mix(in srgb,var(--acc) 13%,transparent)}
 .s.hit .lb{color:var(--acc);font-weight:700}
 .s.hit .fr::before{animation:v .45s ease-out}
@@ -139,6 +142,7 @@ details.adv .note{margin:0}
 <label class="sl">拨弦力度 <input type="range" id="vel" min="25" max="127" value="90"><b id="velv">90</b></label>
 <label class="sl">拍击音量 <input type="range" id="pv" min="0" max="100" value="35"><b id="pvv">35</b></label>
 <label><input type="checkbox" id="oct">和弦音允许降八度</label>
+<label><input type="checkbox" id="nmcol">左侧显示音名</label>
 <label><input type="checkbox" id="shp" checked>用和弦图型摆手指</label>
 <label><input type="checkbox" id="snap" checked>换手对齐拍点</label>
 <label><input type="checkbox" id="mrg">拍内合并琶音（会改节奏）</label>
@@ -239,12 +243,12 @@ function boardFrom(base){
 function drawBoard(capoIn){
   if(!playing)viewFrom=null;   /* 停着的时候窗口总从变调夹起，不把手按和弦的视图顶在高把位 */
   const b=$("board"),base=capoIn==null?manCapo:capoIn,from=boardFrom(base);
-  let h='<div class="hd"><span class="lb"></span>';
+  let h='<div class="hd"><span class="lb"></span><span class="nt"></span>';
   for(let k=0;k<NF;k++){const abs=from+k;h+="<b>"+(MARK[abs]?abs:"")+"</b>"}h+="</div>";
   for(let i=5;i>=0;i--){
     const f=CH[chord][i],at=f<0?-1:f+base;
     h+='<div class="s'+(f<0&&!playing?" mute":"")+'" data-i="'+i+'" style="--h:'+TH[i]+'px">'
-      +'<span class="lb">'+(6-i)+'</span><div class="fr">';
+      +'<span class="lb">'+(6-i)+'</span><span class="nt">'+(f<0?"×":nm(OPEN[i]+f+base))+'</span><div class="fr">';
     for(let k=0;k<NF;k++){const abs=from+k;
       h+='<i class="c'+(abs===base&&base>0?" cp":"")+(abs===at&&!playing?" hold"+(f===0?" open":""):"")+'" data-f="'+abs+'"></i>'}
     h+="</div></div>";
@@ -308,10 +312,18 @@ function paintCS(hold,label){
 /* 没套上和弦图时只说实话：手上按着几个音。一个音不叫和弦，别硬套名字 */
 function gripLabel(f){const n=f?f.length:0;return n+" 个音"}
 function refreshString(i){
-  /* 左侧只留弦号：音名/品数在圆点列和顶部品号上，写在这一列要吃掉 44px 横向空间 */
+  /* 左侧音名默认不显示（占 44px）；高级里勾上「左侧显示音名」才写，停止时按当前和弦、播放时按实际发声 */
   const el=document.querySelector('.s[data-i="'+i+'"]'),info=midiUi[i];if(!el)return;
-  if(info){el.classList.remove("mute");el.classList.add("busy")}
-  else{el.classList.remove("busy");if(!playing)el.classList.toggle("mute",CH[chord][i]<0)}
+  const nt=el.querySelector(".nt");
+  if(info){el.classList.remove("mute");el.classList.add("busy");if(nt)nt.textContent=nm(info.n)}
+  else{
+    el.classList.remove("busy");
+    if(!playing)el.classList.toggle("mute",CH[chord][i]<0);
+    if(nt){
+      const f=CH[chord][i];
+      nt.textContent=playing?nm(OPEN[i]):(f<0?"×":nm(OPEN[i]+f+manCapo));
+    }
+  }
 }
 function setMidiLabel(i,midi,fret,capo){
   const tok={n:midi,f:fret,capo:capo||0};midiUi[i]=tok;
@@ -1392,6 +1404,17 @@ $("sd").onchange=e=>{
   strumDirOn=e.target.checked;
   if(playing){$("st").textContent="改动将于下次播放生效";return}
   if(midiDoc)recalc();
+};
+
+/* 左侧音名列是"给想核对音高的人"看的，默认关：开着要吃掉 44px，指板每格会窄回 16.9px */
+const NAMECOL_KEY="gs.names";
+$("nmcol").checked=(()=>{try{return localStorage.getItem(NAMECOL_KEY)==="1"}catch(e){return false}})();
+$("board").classList.toggle("names",$("nmcol").checked);
+$("nmcol").onchange=e=>{
+  $("board").classList.toggle("names",e.target.checked);
+  try{localStorage.setItem(NAMECOL_KEY,e.target.checked?"1":"0")}catch(err){}
+  if(!playing)drawBoard();          /* 宽度变了要重排；播放中只切列宽，圆点跟着 data-f 自动归位 */
+  else for(let i=0;i<6;i++)refreshString(i);
 };
 
 drawBoard();

@@ -57,12 +57,22 @@ G.paintFingers(null);
 ok(doc.querySelectorAll('.s[data-i="1"] .c.hold').length === 0, "paintFingers(null) 清掉 s1 的高亮");
 ok(doc.querySelectorAll('.s[data-i="2"] .c.hold').length === 1, "s2 的和弦预设圆点未被误清（原有行为）");
 
-// ── 左侧只剩弦号：第 1 弦（i=5）写 "1"，音名格已删（它白占 44px 横向空间）──
+// ── 左侧默认只有弦号；音名列做成高级开关，默认关（开了才占 44px）──
 G.drawBoard(3);
 const lb = doc.querySelector('.s[data-i="5"] .lb').textContent;
 ok(lb === "1", "左侧第 1 弦弦号 = 1  实际 " + lb);
-ok(doc.querySelector(".nt") === null, "音名格 .nt 已移除，宽度让给指板");
 ok(doc.querySelectorAll(".s .lb").length === 6, "六行都有弦号");
+ok(!doc.getElementById("board").classList.contains("names"), "默认不显示音名列");
+ok(doc.querySelectorAll(".s .nt").length === 6, "音名格已画好，等开关打开");
+const ntHidden = doc.querySelector('.s[data-i="5"] .nt').textContent;
+ok(ntHidden === "G4", "音名格内容是实际发声音高 G4（capo3 + 1 弦空弦）  实际 " + ntHidden);
+
+// 打开开关：类名一加，列宽重新分配，音名可见
+doc.getElementById("board").classList.add("names");
+G.drawBoard(3);
+ok(doc.querySelector('.s[data-i="5"] .nt').textContent === "G4", "开关打开后 1 弦仍显示 G4");
+ok(doc.getElementById("board").classList.contains("names"), "board 带上 names 类（CSS 据此显示该列）");
+doc.getElementById("board").classList.remove("names");
 
 // ── 超出可见窗口 → 最右列给 › 提示，且能被下一次 paintFingers 清掉 ──
 sel.value = "0"; sel.onchange({ target: sel });      // manCapo=0，窗口 0..15
