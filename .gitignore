@@ -20,3 +20,7 @@ real-instruments/**/audio/*.wav
 # 临时/产物
 _temp/
 *.tmp
+
+# 真乐器线的 APK 打包产物（构建时把试听 MIDI 临时塞进 assets，不入库）
+real-instruments/**/dist/
+real-instruments/**/android/build/

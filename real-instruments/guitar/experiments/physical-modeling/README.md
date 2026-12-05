@@ -22,6 +22,7 @@
 - `audio/`                  试听与参考：`renyuwan_orig.wav`（**原版录音，基准**）、`renyuwan_v1.wav`（v1 渲染）、`renyuwan_v2.wav`、SoundFont 尼龙/钢弦版、最初的 demo
 - `inputs/`                 MIDI 谱 + `人鱼湾原视频.mp4`（原版音源，`audio/renyuwan_orig.wav` 由它抽出）
 - `web/guitar_synth.html`   **网页版演奏器（单文件，双击即用）**：Web Audio 里跑同一套 KS，指板点/划琴弦、拍击垫、加载 MIDI（四种演奏模式 + 自动变调夹）
+- `android/`                同上网页版的**独立 APK 壳**（WebView + 曲库搜索/筛选）；构建时把 POP909 MIDI 临时打进 assets，`build/`、`dist/` 与曲库都不入库，见 `android/README.md`；打包递增版本、旧包保留的规则见 `打包规则.md`
 - `docs/调整步骤与对话记录.md` 这条线是怎么一步步调出来的、参数速查表、已知局限（原始对话整理稿）
 - `docs/弯音与揉弦.md`      为什么 pitchwheel 在原架构里无处安放、三条实现路线对比、已实现版的验证数据、可变延迟线骨架
 - `docs/演奏可行性与技巧.md` "能发声"与"人弹得出来"的区别：手指数、换把时间、同弦冲突、变调夹、技巧推测的边界

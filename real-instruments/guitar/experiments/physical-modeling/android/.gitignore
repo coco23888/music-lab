@@ -1,0 +1,7 @@
+# 打包产物与临时曲库
+build/
+dist/
+*.apk
+*.idsig
+debug.keystore
+songs/

@@ -55,21 +55,16 @@ label{font-size:13px;color:var(--mut)}
 #cs:empty{display:none}
 #cs{font-size:13px;margin:8px 0 0;min-height:26px;display:flex;gap:6px;align-items:center;flex-wrap:wrap}
 #cs b{background:var(--acc);color:var(--on);border-radius:8px;padding:1px 10px;font-size:15px}
-#now b.solo{background:transparent;color:var(--mut);font-weight:500}
 #cs b.solo{background:transparent;color:var(--mut);font-weight:500;border:1px dashed var(--ln);padding:1px 10px;font-size:15px;border-radius:8px}
 #cs span{color:var(--mut)}
 .lg{font-size:11.5px;color:var(--mut);margin:8px 2px 0;display:flex;gap:12px;flex-wrap:wrap}
 .lg i{display:inline-block;width:11px;height:11px;border-radius:50%;background:var(--dot);vertical-align:-1px;margin-right:3px}
 .lg i.o{background:var(--card);border:2px solid var(--dot)}
 .lg i.b{border-radius:2px;width:6px;background:color-mix(in srgb,var(--acc) 40%,transparent)}
-#now{font:12.5px/1.3 ui-monospace,Menlo,Consolas,monospace;margin-top:8px;display:flex;gap:6px;align-items:center;flex-wrap:wrap;min-height:26px}
-#now b{font:600 15px -apple-system,"PingFang SC",sans-serif;min-width:44px}
-#now u{text-decoration:none;padding:1px 5px;border:1px solid var(--ln);border-radius:6px}
-#now u.p{background:var(--acc);color:var(--on);border-color:var(--acc)}
 .fn{font-size:12.5px;margin:8px 2px 0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .seg{display:flex}.seg button{border-radius:0;margin-left:-1px;padding:8px 10px;min-height:38px}
 .seg button:first-child{border-radius:10px 0 0 10px;margin:0}.seg button:last-child{border-radius:0 10px 10px 0}
-#bodyHit{margin-top:8px;height:40px;border-radius:10px;background:linear-gradient(180deg,#c9a36e,#8d6840);display:flex;align-items:center;justify-content:center;gap:10px;color:#3a2714;font-size:13px;font-weight:600;opacity:.5;transition:opacity .2s}
+#bodyHit{margin-top:8px;height:40px;border-radius:10px;background:linear-gradient(180deg,#c9a36e,#8d6840);display:flex;align-items:center;justify-content:center;gap:10px;color:#3a2714;font-size:13px;font-weight:600;opacity:.5;transition:opacity .2s;cursor:pointer;touch-action:manipulation;user-select:none;-webkit-tap-highlight-color:transparent}
 #bodyHit.hit{animation:bh .35s ease-out;opacity:1}
 #bodyHit .bd-msg{font-weight:500;min-height:1em}
 @keyframes bh{0%{transform:scale(1.04);filter:brightness(1.45)}100%{transform:scale(1);filter:brightness(1)}}
@@ -96,11 +91,24 @@ details.adv .note{margin:0}
 #trackBox.show{display:block}
 .tr{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:6px 0;border-bottom:1px solid var(--ln)}
 .tr:last-child{border-bottom:0}
-.tr .nm{font-weight:600}
+.tr .nm{font-weight:600;min-width:0;overflow-wrap:anywhere}
 .tr .ct{color:var(--mut);font-size:12px;white-space:nowrap}
 .tr label.tk{display:flex;align-items:center;gap:8px;cursor:pointer;min-height:40px;flex:1;min-width:160px}
 .tr input[type=checkbox]{width:18px;height:18px;flex:none;accent-color:var(--acc)}
 .tr select.drm{min-height:36px;padding:6px 10px}
+/* 六线谱：每行一个小节，格子固定宽（等宽字体），拍线用 accent 加粗 */
+.sc{margin-top:10px;font:11px/1 ui-monospace,Menlo,Consolas,monospace;overflow-x:auto;
+  -webkit-overflow-scrolling:touch;background:var(--bg);border:1px solid var(--ln);border-radius:10px;padding:4px;display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:7px 11px}
+.sc:empty{display:none}
+.sc .bar{justify-self:start}
+.sc .barno{font-size:9px;color:var(--mut);margin-bottom:1px;opacity:.8}
+.sc .scrow{display:flex;align-items:center;height:13px;line-height:1}
+.sc .scrow b{flex:none;width:10px;color:var(--mut);font-weight:400;font-size:9.5px}
+.sc .scrow i{flex:none;width:10px;text-align:center;font-style:normal;color:var(--mut);font-size:9px;letter-spacing:-.3px;
+  border-left:1px solid color-mix(in srgb,var(--ln) 65%,transparent)}
+.sc .scrow i.q{border-left:2px solid var(--acc)}
+.sc .scrow i.on{color:var(--fg);font-weight:700}
+.sc .hd2{grid-column:1/-1;font-size:10px;color:var(--mut);margin:0 0 4px}
 </style></head><body><main>
 <header><h1>吉他物理建模合成器</h1>
 <details class="tip"><summary>ⓘ 提示</summary><ul>
@@ -117,7 +125,6 @@ details.adv .note{margin:0}
 <div id="cs"></div>
 <div id="board"></div>
 <div class="lg"><span><i></i>按品</span><span><i class="o"></i>空弦</span><span><i class="b"></i>变调夹</span><span>亮行=正在拨的弦</span><span>和弦名=估计</span></div>
-<div id="now"></div>
 <div class="row"><button id="dn" title="从低音弦到高音弦">↓ 扫弦</button><button id="up">↑ 扫弦</button></div>
 <div class="row pads"><button data-k="kick" title="拍琴箱，低沉（Z）">咚</button><button data-k="knock" title="拍面板（X）">啪</button><button data-k="chk" title="闷弦（C）">嗒</button></div>
 <div id="bodyHit"><span>琴身</span><span class="bd-msg" id="bodyMsg"></span></div></section>
@@ -126,13 +133,20 @@ details.adv .note{margin:0}
 <div class="fn" id="fn">未选择 MIDI</div>
 <div id="trackBox"><div id="tracks"></div></div>
 <div class="row"><div class="seg" id="mode"><button data-m="all">原样</button><button data-m="play" class="on">可弹</button><button data-m="duet">双声部</button><button data-m="mel">旋律</button></div></div>
-<div class="row"><button id="play">▶ 播放</button><button id="stop">■ 停止</button><span id="st">尚未载入</span></div></section>
+<div class="row"><button id="play">▶ 播放</button><button id="stop">■ 停止</button><span id="st">尚未载入</span></div>
+<div class="row"><button id="score">看六线谱</button><button id="xml">导出 MusicXML</button></div>
+<div id="scoreBox" class="sc"></div></section>
 <details class="adv" id="adv"><summary>③ 高级选项</summary><div class="in">
 <label class="sl">拨弦力度 <input type="range" id="vel" min="25" max="127" value="90"><b id="velv">90</b></label>
 <label class="sl">拍击音量 <input type="range" id="pv" min="0" max="100" value="35"><b id="pvv">35</b></label>
 <label><input type="checkbox" id="oct">和弦音允许降八度</label>
 <label><input type="checkbox" id="shp" checked>用和弦图型摆手指</label>
+<label><input type="checkbox" id="snap" checked>换手对齐拍点</label>
+<label><input type="checkbox" id="mrg">拍内合并琶音（会改节奏）</label>
+<label><input type="checkbox" id="mtc" checked>换手时闷掉没重拨的弦</label>
+<label><input type="checkbox" id="sd" checked>扫弦方向按拍点交替</label>
 <p class="note">降八度只作用于「可弹」里套上和弦图的那些音：为了不把手按到 6–8 品，允许把和弦音挪低一个八度（音区会变）。关掉后保住 MIDI 原始音高，指板可能落在高把位。关掉「和弦图型」就退回逐音分配，这时不显示和弦名。</p>
+<p class="note">「换手对齐拍点」只把换和弦的那一刻挪到最近的拍点上（不超过 1/4 拍），音高、起音、时值都不动；MIDI 里没有 tempo 或拍号时自动跳过。「拍内合并琶音」会把一拍内紧挨着的几个音并成一次，套和弦图更容易，但节奏会变，默认关闭。</p>
 </div></details>
 </main>
 <script>
@@ -168,9 +182,10 @@ const PCN=["C","C♯","D","D♯","E","F","F♯","G","G♯","A","A♯","B"];
 const MIDI_B64="TVRoZAAAAAYAAQACAeBNVHJrAAAACwD/UQMPQ8EA/y8ATVRyawAAAxwA/wMPYWNvdXN0aWMgZ3VpdGFyAMAYAP9RAw9DwYNgkD9kgTSAPwAAkEFkPIBBAACQM2QAQ2SBcIAzAABDAACQP2QAQ2SCaIA/AABDAACQQ2R4gEMAAJBBZIE0gEEAAJBDZDyAQwAAkDVkADxkAEFkAERkhwSANQAAPAAAQQAARAAAkEZkPIBGAACQLmQARmSBcIBGAACQRmSBcIBGAACQQWSBcIBBAACQQ2SBNIBDAACQRGQ8gC4AAEQAAJAzZAA6ZAA/ZABDZINggDMAADoAAD8AAEMAAJAyZABBZIFwgEEAAJBDZIFwgDIAAEMAAJAwZAA8ZAA/ZIRYgDwAAD8AAJA/ZHiAPwAAkDxkgTSAPAAAkD9kPIAwAAA/AACQLGQAOGQAPGQAQWSFUIA8AABBAACQQ2SBcIAsAAA4AABDAACQM2QAOmQAP2SBcIA6AAA/AACQP2QAQ2SBcIA/AABDAACQRGR4gEQAAJBGZIMkgDMAAEYAAJAuZAA1ZAA6ZABBZIUUgDUAADoAAEEAAJBDZIE0gEMAAJBEZDyALgAARAAAkDNkAEZkgXCARgAAkDdkAEZkgXCANwAARgAAkDpkAEZkgXCAOgAARgAAkEhkgTSASAAAkEpkPIAzAABKAACQM2QAOmQAP2QARmSFUIAzAAA6AAA/AABGAACQSGSBNIBIAACQSmQ8gEoAAJA1ZABLZIFwgEsAAJBGZIFwgEYAAJBGZIFwgEYAAJBEZHiARAAAkEZkPIBGAACQRGQ8gDUAAEQAAJAzZAA6ZAA/ZABDZINggDMAADoAAD8AAEMAAJBGZINggEYAAJAwZABLZIFwgDAAAEsAAJBLZIJogEsAAJBLZHiASwAAkEpkgTSASgAAkEtkPIBLAACQOGQAP2QASGSDYIA4AAA/AABIAACQTWSDYIBNAACQOmQAS2SBcIA6AABLAACQSmSBcIBKAACQSGR4gEgAAJBKZIFwgEoAAJBLZHiASwAAkDNkAEtkgmiAMwAASwAAkEZkPIBGAACQNWQ8gDUAAJBDZDyAQwAAkEtkhgyASwAA/y8A";
 const GM=["Acoustic Grand Piano","Bright Acoustic Piano","Electric Grand Piano","Honky-tonk Piano","Electric Piano 1","Electric Piano 2","Harpsichord","Clavinet","Celesta","Glockenspiel","Music Box","Vibraphone","Marimba","Xylophone","Tubular Bells","Dulcimer","Drawbar Organ","Percussive Organ","Rock Organ","Church Organ","Reed Organ","Accordion","Harmonica","Tango Accordion","Acoustic Guitar (nylon)","Acoustic Guitar (steel)","Electric Guitar (jazz)","Electric Guitar (clean)","Electric Guitar (muted)","Overdriven Guitar","Distortion Guitar","Guitar Harmonics","Acoustic Bass","Electric Bass (finger)","Electric Bass (pick)","Fretless Bass","Slap Bass 1","Slap Bass 2","Synth Bass 1","Synth Bass 2","Violin","Viola","Cello","Contrabass","Tremolo Strings","Pizzicato Strings","Orchestral Harp","Timpani","String Ensemble 1","String Ensemble 2","SynthStrings 1","SynthStrings 2","Choir Aahs","Voice Oohs","Synth Voice","Orchestra Hit","Trumpet","Trombone","Tuba","Muted Trumpet","French Horn","Brass Section","SynthBrass 1","SynthBrass 2","Soprano Sax","Alto Sax","Tenor Sax","Baritone Sax","Oboe","English Horn","Bassoon","Clarinet","Piccolo","Flute","Recorder","Pan Flute","Blown Bottle","Shakuhachi","Whistle","Ocarina","Lead 1 (square)","Lead 2 (sawtooth)","Lead 3 (calliope)","Lead 4 (chiff)","Lead 5 (charang)","Lead 6 (voice)","Lead 7 (fifths)","Lead 8 (bass + lead)","Pad 1 (new age)","Pad 2 (warm)","Pad 3 (polysynth)","Pad 4 (choir)","Pad 5 (bowed)","Pad 6 (metallic)","Pad 7 (halo)","Pad 8 (sweep)","FX 1 (rain)","FX 2 (soundtrack)","FX 3 (crystal)","FX 4 (atmosphere)","FX 5 (brightness)","FX 6 (goblins)","FX 7 (echoes)","FX 8 (sci-fi)","Sitar","Banjo","Shamisen","Koto","Kalimba","Bag pipe","Fiddle","Shanai","Tinkle Bell","Agogo","Steel Drums","Woodblock","Taiko Drum","Melodic Tom","Synth Drum","Reverse Cymbal","Guitar Fret Noise","Breath Noise","Seashore","Bird Tweet","Telephone Ring","Helicopter","Applause","Gunshot"];
 let ctx,master,pc,chord="Am",capoSel=-1,manCapo=0,planCapo=0,mode="play",cur={},srcs=[],pg=null,endAt=0,timer=null,workTimer=null,playGen=0,playing=false;
+let viewFrom=null;   /* 指板窗口起点（绝对品）。null = 跟变调夹；播放中手跑到 15 品以上才临时右移 */
 let midiDoc=null,trackOpts=[],midiUi=[null,null,null,null,null,null],labelTimers=[null,null,null,null,null,null];
-let shown=[-1,-1,-1,-1,-1,-1],plk=[-9,-9,-9,-9,-9,-9],rowTimers=[null,null,null,null,null,null],grips=[];
-let lastNow="",si=0,songCs=[];
+let shown=[-1,-1,-1,-1,-1,-1],rowTimers=[null,null,null,null,null,null],grips=[];
+let si=0,songCs=[];
 const $=id=>document.getElementById(id);
 const hz=m=>440*Math.pow(2,(m-69)/12);
 
@@ -213,26 +228,50 @@ const toBuf=y=>{const b=ctx.createBuffer(1,y.length,ctx.sampleRate);b.copyToChan
 /* ---- 指板：手动画和弦指法，MIDI 播放时点亮当前音 ---- */
 function dispStr(i){return (6-i)+"弦"}
 function fretText(f,midi,capo){return (f===0?"空弦 ":(f+(capo||0))+"品 ")+nm(midi)}
-/* 指板只画 capo 起的 NF 格：绝对品 abs = capo + k。
-   夹到后面时前面的 0..capo-1 是死区，截掉换成更高的品（手机屏宽不变，能多看好几品）。
+/* 指板画 NF 格。起点默认是变调夹（前面的品是死区，截掉换成更高的品）。
+   播放中手跑到窗口右边之外时，viewFrom 临时右移（见 fitView），高把位也能画出来；
+   手回到低把位自动退回默认，播放结束也回默认。
    data-f 存的是**绝对品**，paintFingers / .c[data-f] 都按绝对品找，不用改。 */
+function boardFrom(base){
+  if(viewFrom==null)return base;
+  const top=Math.max(base,MAX_FRET-NF+1);
+  return Math.min(Math.max(viewFrom,base),top);
+}
 function drawBoard(capoIn){
-  const b=$("board"),c=capoIn==null?manCapo:capoIn;let h='<div class="hd"><span class="lb"></span><span class="nt"></span>';
-  for(let k=0;k<NF;k++){const abs=c+k;h+="<b>"+(MARK[abs]?abs:"")+"</b>"}h+="</div>";
+  if(!playing)viewFrom=null;   /* 停着的时候窗口总从变调夹起，不把手按和弦的视图顶在高把位 */
+  const b=$("board"),base=capoIn==null?manCapo:capoIn,from=boardFrom(base);
+  let h='<div class="hd"><span class="lb"></span><span class="nt"></span>';
+  for(let k=0;k<NF;k++){const abs=from+k;h+="<b>"+(MARK[abs]?abs:"")+"</b>"}h+="</div>";
   for(let i=5;i>=0;i--){
-    const f=CH[chord][i],at=f<0?-1:f+c;
+    const f=CH[chord][i],at=f<0?-1:f+base;
     h+='<div class="s'+(f<0&&!playing?" mute":"")+'" data-i="'+i+'" style="--h:'+TH[i]+'px">'
-      +'<span class="lb">'+(6-i)+'</span><span class="nt">'+(f<0?"×":nm(OPEN[i]+f+c))+'</span><div class="fr">';
-    for(let k=0;k<NF;k++){const abs=c+k;
-      h+='<i class="c'+(k===0&&c>0?" cp":"")+(abs===at&&!playing?" hold"+(f===0?" open":""):"")+'" data-f="'+abs+'"></i>'}
+      +'<span class="lb">'+(6-i)+'</span><span class="nt">'+(f<0?"×":nm(OPEN[i]+f+base))+'</span><div class="fr">';
+    for(let k=0;k<NF;k++){const abs=from+k;
+      h+='<i class="c'+(abs===base&&base>0?" cp":"")+(abs===at&&!playing?" hold"+(f===0?" open":""):"")+'" data-f="'+abs+'"></i>'}
     h+="</div></div>";
   }
   b.innerHTML=h;shown=[-1,-1,-1,-1,-1,-1];
   if(playing||midiUi.some(Boolean))for(let i=0;i<6;i++)refreshString(i);
-  if(!playing){$("cs").innerHTML="";paintNow(null)}
+  if(!playing)$("cs").innerHTML=""
+}
+/* 让手型落进可见窗口。返回 true = 窗口变了要重画。
+   迟滞：超出右边界才右移；手退到窗口左侧 VIEW_BACK 格以内才回默认，避免在 12/16 品之间来回跳。 */
+const VIEW_BACK=5;
+function fitView(fingers){
+  const base=curCapo();
+  if(!fingers||!fingers.length){
+    if(viewFrom==null)return false;
+    viewFrom=null;return true;
+  }
+  let hi=-1;
+  for(const x of fingers){const a=x.f+base;if(a>hi)hi=a}
+  if(hi<0)return false;
+  const from=boardFrom(base),right=from+NF-1;
+  if(hi>right){viewFrom=hi-(NF-1);return true}
+  if(viewFrom!=null&&hi<from+Math.min(VIEW_BACK,NF-3)){viewFrom=null;return true}
+  return false;
 }
 /* 按住的音：点停在品上，直到时值结束（不是闪一下就消失） */
-const SL=["E","A","D","G","B","e"];
 function curCapo(){return playing?planCapo:manCapo}
 /* 手按在哪些弦的哪些品：fingers=[{s,f}]，f 是相对变调夹的品号。
    绝对品落进可见窗口（capo..capo+NF-1）才画圆点；更右的音在最右列给一个 › 提示。 */
@@ -252,22 +291,17 @@ function paintFingers(fingers){
     shown[s]=f;
   }
 }
-/* 底部：当前和弦 + 六根弦各按几品（刚拨的那格高亮） */
-function paintNow(now,name,label){
-  const capo=curCapo();
-  const text=label||pretty(name||(playing?"—":chord));
-  let h="<b"+(label?' class="solo"':"")+">"+text+"</b>";
-  for(let s=5;s>=0;s--){
-    const f=playing?shown[s]:(CH[chord][s]<0?-1:CH[chord][s]+capo);
-    h+="<u"+(now!=null&&now-plk[s]<0.2?' class="p"':"")+">"+SL[s]+" "+(f<0?(playing?"–":"×"):(f===capo?"空":f))+"</u>";
-  }
-  if(h!==lastNow){$("now").innerHTML=h;lastNow=h}
-}
 /* 顶部和弦条：只写"手现在按着的型"。没套上和弦图就直接说手上有几个音，不挂上一个和弦 */
 function paintCS(hold,label){
   const c=songCs;if(!playing||!c.length)return;
   let h="",from=0;
-  if(hold&&si>=0){h="<b>"+pretty(c[si].name)+"</b>";from=si+1}
+  if(hold&&si>=0){
+    h="<b>"+pretty(c[si].name)+"</b>";
+    /* 夹变调夹时指型名 ≠ 实际发声的和弦，两个都写出来，别让人以为按 C 型就是在弹 C */
+    if(planCapo>0){const s=transName(c[si].name,planCapo);if(s&&s!==c[si].name)
+      h+='<i style="font-style:normal;font-size:10px;color:var(--mut)"> 夹'+planCapo+' = '+pretty(s)+"</i>"}
+    from=si+1;
+  }
   else{h='<b class="solo">'+(label||"0 个音")+"</b>";from=si<0?0:si+1}
   for(let k=from;k<c.length&&k<from+4;k++)h+="<span>→ "+pretty(c[k].name)+"</span>";
   $("cs").innerHTML=h;
@@ -277,7 +311,7 @@ function gripLabel(f){const n=f?f.length:0;return n+" 个音"}
 function refreshString(i){
   const el=document.querySelector('.s[data-i="'+i+'"]'),info=midiUi[i];if(!el)return;
   const nt=el.querySelector(".nt");
-  if(info){el.classList.remove("mute");el.classList.add("busy");nt.textContent=fretText(info.f,info.n,info.capo)}
+  if(info){el.classList.remove("mute");el.classList.add("busy");nt.textContent=nm(info.n)}
   else{
     el.classList.remove("busy");
     const f=CH[chord][i],c=manCapo;
@@ -296,6 +330,12 @@ function clearMidiUi(){
   labelTimers.forEach((t,i)=>{if(t)clearTimeout(t);labelTimers[i]=null});
   for(let i=0;i<6;i++)refreshString(i);
 }
+/* 掐断某根弦上正在响的音（换手闷弦、同弦重拨都用它） */
+function damp(i,when,tau){
+  const pv=cur[i];if(!pv)return;
+  pv.g.gain.setTargetAtTime(0,when,tau==null?0.012:tau);
+  try{pv.s.stop(when+0.15)}catch(e){}
+}
 function pluck(i,midi,vel,when,meta){
   const src=ctx.createBufferSource(),g=ctx.createGain();
   const dur=meta&&meta.dur?Math.min(5,Math.max(0.4,meta.dur+1.5)):5;   /* 短音不预渲染 5 s，手机上省算力 */
@@ -303,21 +343,19 @@ function pluck(i,midi,vel,when,meta){
   for(let j=0;j<nf;j++)y[y.length-nf+j]*=1-(j+1)/nf;   /* 末端 40 ms 淡出：截断处还残留 −27～−42 dB，硬切会有轻微"咔" */
   src.buffer=toBuf(y);
   g.gain.value=0.55*vel;src.connect(g);g.connect(master);
-  const pv=cur[i];if(pv){pv.g.gain.setTargetAtTime(0,when,0.02);try{pv.s.stop(when+0.2)}catch(e){}}
+  damp(i,when,0.02);                       /* 同一根弦被重拨：旧音立刻收掉 */
   cur[i]={s:src,g};src.start(when);
   setTimeout(()=>{
     if(meta&&meta.gen!=null&&meta.gen!==playGen)return;
     flash(i);
-    if(meta&&meta.fret!=null&&typeof meta.onPlay==="function")meta.onPlay();   /* 品号统一由 #now 那行报，弦位标签只显示空弦音 */
+    if(meta&&meta.fret!=null&&typeof meta.onPlay==="function")meta.onPlay();   /* 品号由状态行报，弦位标签只写音名 */
   },Math.max(0,(when-ctx.currentTime)*1000));
 }
 function flash(i){
   const el=document.querySelector('.s[data-i="'+i+'"]');if(!el)return;
-  plk[i]=ctx.currentTime;
   el.classList.remove("hit");void el.offsetWidth;el.classList.add("hit");
   if(rowTimers[i])clearTimeout(rowTimers[i]);
   rowTimers[i]=setTimeout(()=>{el.classList.remove("hit");rowTimers[i]=null},280);
-  if(!playing)paintNow(ctx.currentTime);
 }
 function hitString(i){
   ensure();const f=CH[chord][i];if(f<0)return;
@@ -325,8 +363,10 @@ function hitString(i){
 }
 function strum(dir){
   ensure();const idx=dir>0?[0,1,2,3,4,5]:[5,4,3,2,1,0];let k=0;const capo=curCapo();
+  /* 手已经换到新和弦上了：这个型不弹的弦要闷掉，否则上一个和弦的音还挂着 */
+  if(muteOnChange)for(let i=0;i<6;i++)if(CH[chord][i]<0)damp(i,ctx.currentTime,0.02);
   idx.forEach(i=>{const f=CH[chord][i];if(f<0)return;
-    pluck(i,OPEN[i]+f+capo,$("vel").value/127*(0.9+0.2*Math.random()),ctx.currentTime+0.01+k*0.03);k++});
+    pluck(i,OPEN[i]+f+capo,$("vel").value/127*(0.9+0.2*Math.random()),ctx.currentTime+0.01+k*0.006);k++});
 }
 const PADNOTE={kick:36,knock:38,chk:42};
 function pad(k){
@@ -343,6 +383,12 @@ function pad(k){
 let curKey="C";
 /* 高级选项（播放/指法相关） */
 let allowOct=false,useShapeGrip=true;   /* 默认关：不悄悄改音。开了能凑更多和弦型，但约 1/5 的音会低一个八度 */
+let snapToBeat=true;                    /* 换手吸附拍点：只挪手型切换时刻，不改音高与起音 */
+let mergeBeatsOn=false;                 /* 拍内合并：会把紧密的琶音并成柱式，改节奏，默认关 */
+/* 换手闷弦：真手换和弦会抬指，上一手型的音不能还挂着；关掉就是"每根弦各自响到底" */
+let muteOnChange=true;
+/* 扫弦方向先验：整拍下扫（低→高）、反拍上扫（高→低）。纯先验，没在本曲视频上验证过，所以做成开关 */
+let strumDirOn=true;
 function setChord(k,btn){
   chord=k;
   document.querySelectorAll("#chords button").forEach(c=>c.className=c===btn?"on":"");
@@ -377,6 +423,7 @@ box.addEventListener("pointermove",e=>{if(down)hit(e)});
 ["pointerup","pointercancel"].forEach(t=>addEventListener(t,()=>{down=false;last=-1}));
 $("dn").onclick=()=>strum(1);$("up").onclick=()=>strum(-1);
 document.querySelectorAll(".pads button").forEach(b=>b.addEventListener("pointerdown",e=>{e.preventDefault();pad(b.dataset.k)}));
+$("bodyHit").addEventListener("pointerdown",e=>{e.preventDefault();pad("kick")});   /* 点琴身＝拍琴箱 */
 const KEYS={z:"kick",x:"knock",c:"chk"};
 addEventListener("keydown",e=>{if(e.repeat)return;
   if(e.key>="1"&&e.key<="6")hitString(+e.key-1);
@@ -389,15 +436,15 @@ document.querySelectorAll("#mode button").forEach(b=>b.onclick=()=>{
 function parseMidi(buf){
   const v=new DataView(buf);let p=0;const u32=()=>{const r=v.getUint32(p);p+=4;return r},u16=()=>{const r=v.getUint16(p);p+=2;return r};
   const vlq=()=>{let r=0,b;do{b=v.getUint8(p++);r=(r<<7)|(b&127)}while(b&128);return r};
-  const dec=new TextDecoder();
-  if(u32()!==0x4d546864)throw new Error("不是 MIDI 文件");u32();u16();const nt=u16(),div=u16(),tp=[[0,500000]];
+  if(u32()!==0x4d546864)throw new Error("不是 MIDI 文件");u32();u16();const nt=u16(),div=u16(),tp=[],sigs=[];
   const raw=[];
   for(let t=0;t<nt;t++){
     if(u32()!==0x4d54726b)throw new Error("文件损坏");const len=u32(),end=p+len;
     let tick=0,st=0,name="";const ev=[],progByCh={};
     while(p<end){tick+=vlq();if(v.getUint8(p)&128)st=v.getUint8(p++);
       if(st===255){const ty=v.getUint8(p++),l=vlq(),s=p;if(ty===0x51)tp.push([tick,(v.getUint8(p)<<16)|(v.getUint8(p+1)<<8)|v.getUint8(p+2)]);
-        if(ty===0x03)name=dec.decode(new Uint8Array(buf,p,l)).replace(/\0+$/,"");p=s+l}
+        if(ty===0x58)sigs.push([tick,v.getUint8(p),v.getUint8(p+1)]);
+        if(ty===0x03)name=decodeText(new Uint8Array(buf,p,l));p=s+l}
       else if(st===240||st===247){p+=vlq()}
       else{const hi=st>>4,ch=st&15,a=v.getUint8(p++),c=(hi===12||hi===13)?0:v.getUint8(p++);
         if(hi===12)progByCh[ch]=a;
@@ -432,7 +479,28 @@ function parseMidi(buf){
       tracks.push(row);
     }
   });
-  return {tracks};
+  /* 拍点：division 是每四分音符的 tick 数，拍号分母决定一拍多长（4/4 → div，6/8 → div/2）。
+     直接复用 sec()，所以中途变 tempo 的文件逐拍也是准的。SMPTE division（最高位为 1）不给拍点。 */
+  let maxTick=0;for(const e of all)if(e.k>maxTick)maxTick=e.k;
+  /* FF 58 存的是 [分子, 分母的幂]：1/4 写作 [1,2]，要还原成 4 */
+  const sg0=sigs.length?sigs.slice().sort((a,b)=>a[0]-b[0])[0]:null;
+  const sig=sg0?[sg0[1],Math.pow(2,Math.min(6,sg0[2]))]:[4,4];
+  const beats=[];
+  if(div&&!(div&0x8000)){
+    const bt=Math.max(1,Math.round(div*4/(sig[1]||4)));
+    for(let tk=0;tk<=maxTick+bt;tk+=bt)beats.push(sec(tk));
+  }
+  const bpm=tp.length?Math.round(6e7/tp[0][1]):120;
+  return {tracks,beats,bpm,sig,div};
+}
+/* 轨名解码：绝大多数 MIDI 写 UTF-8，中文老文件（如《未闻花名》）是 GBK。
+   先按严格 UTF-8 试，失败再按 GBK；都不行才退回宽松 UTF-8（至少不抛异常）。 */
+function decodeText(bytes){
+  const cut=s=>(s||"").replace(/\0+$/,"").trim();
+  try{return cut(new TextDecoder("utf-8",{fatal:true}).decode(bytes))}catch(e){}
+  try{return cut(new TextDecoder("gbk").decode(bytes))}catch(e){}
+  try{return cut(new TextDecoder("utf-8").decode(bytes))}catch(e){}
+  return "";
 }
 function isDrumTrack(tr){
   if((tr.channels||[]).some(c=>c===9))return true;
@@ -454,6 +522,23 @@ function trackLabel(tr){
   if(p!=null&&GM[p])return GM[p];
   if(tr.channels&&tr.channels.length)return "通道 "+(tr.channels[0]+1);
   return "未命名轨道";
+}
+/* 轨名的中文备注：只给常见英文轨名和角色兜底，原名已含中文就不加。
+   显示成「MELODY（主旋律）」，中英并排，改一处即可（docs/分类与参数_中英对照.md）。 */
+const TRACK_CN={melody:"主旋律",bridge:"副旋律",piano:"钢琴",pianoforte:"钢琴",
+  drums:"鼓",percussion:"打击",bass:"贝司",guitar:"吉他",voice:"人声",vocal:"人声",
+  strings:"弦乐",organ:"风琴",flute:"长笛",violin:"小提琴",cello:"大提琴"};
+function trackCn(tr){
+  const n=(tr.name||"").trim();
+  if(/[\u4e00-\u9fff]/.test(n))return "";
+  const bare=n.toLowerCase().replace(/[^a-z]/g,"");
+  if(TRACK_CN[bare])return TRACK_CN[bare];
+  const role=tr.role||trackRole(tr);
+  return ({drums:"鼓",bass:"贝司",guitar:"吉他",voice:"人声"})[role]||"";
+}
+function trackText(tr){
+  const cn=trackCn(tr);
+  return tr.label+(cn?"（"+cn+"）":"");
 }
 function defaultOpt(tr){
   if(tr.isDrum||tr.role==="drums")return {drums:"slap"};
@@ -485,10 +570,33 @@ function dedupePlucks(ns){
     if(!hit)out.push(x)}
   return out;
 }
-function strumOff(ns){
-  const off=new Array(ns.length).fill(0),ord=ns.map((_,i)=>i).sort((a,b)=>ns[a].s-ns[b].s||ns[a].n-ns[b].n);let i=0;
-  while(i<ord.length){let j=i;while(j+1<ord.length&&ns[ord[j+1]].s-ns[ord[i]].s<0.008)j++;
-    const sz=j-i+1,step=sz>=3?0.03:0.025;if(sz>=2)for(let r=0;r<sz;r++)off[ord[i+r]]=r*step;i=j+1}
+/* 扫弦偏移：一次扫弦里各弦的先后。
+   1) 总跨度按"到下一次起音的间隔 × 12%"缩放（8–30 ms），不再每弦固定 30 ms：
+      16 分音符间隔 196 ms 时总跨度约 24 ms，而不是 5 音 × 30 = 120 ms。
+   2) 方向按拍点先验：落在整拍（±1/4 拍）下扫（低→高），其余上扫（高→低）。
+   3) MIDI 里本来就带先后（组内跨度 > 4 ms）的不动它——转录/制谱已经给了先后就别改。 */
+function strumOff(ns,beats){
+  const off=new Array(ns.length).fill(0);
+  const ord=ns.map((_,i)=>i).sort((a,b)=>ns[a].s-ns[b].s||ns[a].n-ns[b].n);
+  const grp=[];let i=0;
+  while(i<ord.length){
+    let j=i;while(j+1<ord.length&&ns[ord[j+1]].s-ns[ord[i]].s<0.008)j++;
+    grp.push(ord.slice(i,j+1));i=j+1;
+  }
+  for(let gi=0;gi<grp.length;gi++){
+    const g=grp[gi],n=g.length;if(n<2)continue;
+    const t0=ns[g[0]].s,span0=ns[g[n-1]].s-t0;
+    if(span0>0.004)continue;
+    const gap=gi+1<grp.length?ns[grp[gi+1][0]].s-t0:(beatLenAt(t0,beats)||0.25);
+    const span=Math.max(0.008,Math.min(0.03,0.12*Math.min(gap,0.6)));
+    let up=false;
+    if(strumDirOn&&beats&&beats.length>2){
+      const bl=beatLenAt(t0,beats);
+      up=bl>0&&nearestBeat(t0,beats)>0.25*bl;
+    }
+    const seq=g.slice().sort((a,b)=>up?ns[b].n-ns[a].n:ns[a].n-ns[b].n);
+    for(let r=0;r<n;r++)off[seq[r]]=r*span/(n-1);
+  }
   return off;
 }
 
@@ -526,6 +634,64 @@ function percWave(note,sr,rng){
 
 /* ---- 折返、指法、演奏模式 ---- */
 const GROUP_TOL=0.05;
+/* 拍点工具：beats 是拍点秒数组（parseMidi 给），为空表示这份文件没有可用的节拍信息。
+   nearestBeat 返回离 t 最近的拍点距离；beatLenAt 返回 t 所在拍的拍长（变 tempo 时逐拍不同）。 */
+/* 换手对齐用的网格：每拍切 4 格（16 分音符）。注意不是「整拍」——
+   实测 POP909 的旋律与织体大量落在八分音符（半拍）上，把换型硬拉到整拍等于改律动。 */
+const GRID_PER_BEAT=4;
+function beatIndexAt(t,beats){
+  let lo=0,hi=beats.length-1;
+  while(lo<hi){const mid=(lo+hi+1)>>1;if(beats[mid]<=t)lo=mid;else hi=mid-1}
+  return lo;
+}
+function nearestBeat(t,beats){
+  if(!beats||!beats.length)return Infinity;
+  const i=beatIndexAt(t,beats),a=Math.abs(t-beats[i]),b=i+1<beats.length?Math.abs(t-beats[i+1]):Infinity;
+  return Math.min(a,b);
+}
+function beatLenAt(t,beats){
+  if(!beats||beats.length<2)return 0;
+  const i=Math.min(beatIndexAt(t,beats),beats.length-2);
+  return beats[i+1]-beats[i]||0;
+}
+/* 到最近网格点的距离（默认 1/4 拍网格） */
+function gridDist(t,beats,perBeat){
+  const bl=beatLenAt(t,beats);if(!(bl>0))return Infinity;
+  const step=bl/(perBeat||GRID_PER_BEAT),b0=beats[beatIndexAt(t,beats)];
+  return Math.abs(t-(b0+Math.round((t-b0)/step)*step));
+}
+/* 把换手时刻吸到最近的网格点：最多挪半格（1/8 拍）。声音完全不变（音高、起音、时值都不动），
+   只有指板圆点和和弦名的切换时刻跟着走——所以往后挪一点也无害。 */
+function snapBeat(t,beats){
+  if(!beats||beats.length<2)return t;
+  const bl=beatLenAt(t,beats);if(!(bl>0))return t;
+  const step=bl/GRID_PER_BEAT,b0=beats[beatIndexAt(t,beats)];
+  const cand=b0+Math.round((t-b0)/step)*step;
+  return Math.abs(t-cand)<=step/2+1e-9?cand:t;
+}
+/* 换型点落在网格上的比例（±30 ms）。只统计有和弦名的型，逐音指法不算换手。 */
+function beatAlign(grips,beats,tol){
+  if(!beats||beats.length<2||!grips)return null;
+  let n=0,hit=0;
+  for(const g of grips){if(!g.name)continue;n++;if(gridDist(g.t,beats)<=(tol||0.03))hit++}
+  return n?{n,hit,pct:Math.round(100*hit/n)}:null;
+}
+/* 折叠用的量化：把起音吸到最近的 1/8 拍格子，**只用于分组/套手型，不改播放时刻**。
+   演奏录音常带几十毫秒的人性化偏移（实测 POP909 #031 只有 4% 的音落在 ±60 ms 内），
+   不量化时「同时按下的音」会被 GROUP_TOL=50 ms 的分组线切开，手型自然套不上。 */
+function quantizeToBeat(plucks,beats,perBeat){
+  if(!plucks||!beats||beats.length<2)return plucks;
+  const step=perBeat||8;                     /* 每拍 8 格 = 32 分音符 */
+  const out=new Array(plucks.length);
+  for(let i=0;i<plucks.length;i++){
+    const n=plucks[i];
+    const b0=beats[beatIndexAt(n.s,beats)],bl=beatLenAt(n.s,beats);
+    let s=n.s;
+    if(bl>0){const q=Math.round((n.s-b0)/bl*step)/step;const t=b0+q*bl;if(t>=0)s=t}
+    out[i]=(s===n.s)?n:{s,d:n.d,n:n.n,v:n.v,ch:n.ch,qt:1};
+  }
+  return out;
+}
 /* mf = 这次分配允许用到的绝对品上限。默认 MAX_FRET；chooseCapo 传 REVIEW_FRET，
    让"夹几品"按实际可弹范围评，不受内部上限放宽的影响（否则改上限会连带改变自动变调夹）。 */
 function foldMidi(n,capo,mf){
@@ -542,6 +708,41 @@ function playableOn(n,capo,mf){
 function fretSpan(chosen){
   const p=chosen.filter(c=>c.f>0).map(c=>c.f);
   return p.length?Math.max.apply(null,p)-Math.min.apply(null,p):0;
+}
+/* 让一组音落在这个手型上。规矩只有一条：这一组真正发声的弦，一根弦只能一个品。
+   型里按着但这一组没拨到的弦不算占用——那根弦本来就没响，真人也把手指挪过去按旋律音，
+   圆点由 mergeFingers 覆盖成实际按的品，不需要为了"图上好看"去借别的弦。
+   型内音先落（位置由型决定），旋律音按可选弦数从少到多落；实在放不下返回 null，
+   调用方退回逐音指法——绝不出现"1 弦同时按 7 品和 12 品"这种按不出来的谱。 */
+function fitGrip(grip,g){
+  const used=new Map(),out=[];
+  const rest=[];
+  for(const x of g){
+    const p=grip.pitch.get(x.midi);
+    if(!p){rest.push(x);continue}
+    if(used.has(p.s))return null;
+    used.set(p.s,p.f);
+    out.push({k:x.k,s:p.s,f:p.f,n:p.pitch,mel:0});
+  }
+  rest.sort((a,b)=>a.opts.length-b.opts.length);
+  for(const x of rest){
+    let pick=null;
+    for(const o of x.opts){if(used.has(o.s))continue;pick=o;break}
+    if(!pick)return null;
+    used.set(pick.s,pick.f);
+    out.push({k:x.k,s:pick.s,f:pick.f,n:x.midi,mel:1});
+  }
+  return out;
+}
+/* 一根弦只画一个圆点：旋律音借了型里空着的那根弦，就用实际按的品盖掉空弦那格 */
+function mergeFingers(base,extra){
+  const out=base.map(f=>({s:f.s,f:f.f}));
+  for(const e of extra){
+    const i=out.findIndex(f=>f.s===e.s);
+    if(i>=0)out[i]={s:e.s,f:e.f,mel:1};
+    else out.push({s:e.s,f:e.f,mel:1});
+  }
+  return out;
 }
 function thinMode(plucks,m){
   if(m==="all")return plucks;
@@ -570,6 +771,44 @@ const SHAPE_LIST=Object.keys(SHAPES).map(n=>{
   return {n,f,pc:[...pc].sort((a,b)=>a-b),slide:f.every(x=>x>0)};
 });
 const pcKey=arr=>arr.slice().sort((a,b)=>a-b).join(",");
+/* ---- 拍内智能合并（可选档，默认关）----
+   把同一拍里紧挨着的几组音并成一次「同时按」，前提是合并后的音级能对上一张和弦图、
+   总音数 ≤6、与组首间隔 <0.45 拍。套图率明显上升，但琶音/分解和弦会被压成柱式，
+   节奏会变——所以只做开关，不默认开。 */
+function coversAnyShape(notes){
+  const pc=new Set(notes.map(n=>n.n%12));
+  return pc.size>=3&&pc.size<=6;
+}
+function mergeBeatGroups(plucks,beats){
+  if(!plucks||!plucks.length||!beats||beats.length<2)return plucks||[];
+  const grp=[];let i=0;
+  while(i<plucks.length){
+    const t0=plucks[i].s;let j=i;
+    while(j+1<plucks.length&&plucks[j+1].s-t0<GROUP_TOL)j++;
+    grp.push(plucks.slice(i,j+1));i=j+1;
+  }
+  const out=[];let g=0;
+  while(g<grp.length){
+    let cur=grp[g].slice(),k=g;
+    while(k+1<grp.length){
+      const gap=grp[k+1][0].s-cur[0].s;
+      if(gap>0.45*beatLenAt(cur[0].s,beats))break;
+      if(cur.length+grp[k+1].length>6)break;
+      if(!coversAnyShape(cur.concat(grp[k+1])))break;
+      cur=cur.concat(grp[k+1]);k++;
+    }
+    const s0=cur[0].s;
+    for(const n of cur)out.push(n.s===s0?n:{s:s0,d:n.d,n:n.n,v:n.v,ch:n.ch,merged:1});
+    g=k+1;
+  }
+  return out;
+}
+/* 套手型成功率：grips 里有和弦名的换型次数 / 总换型次数。用于对比「量化前 / 量化后」。 */
+function shapeRate(grips){
+  if(!grips||!grips.length)return null;
+  let n=0;for(const g of grips)if(g.name)n++;
+  return {n,total:grips.length,pct:Math.round(100*n/grips.length)};
+}
 /* ---- 上下文和弦：按 1.4 s 切段，用「时值加权 + 低音加权 + 常用性质先验」的模板打分 ----
    目的不是精确转谱，而是给 matchShape 一个「这一段大概是哪个和弦」的软先验：
    只弹 1–2 个音的窗口也能从上下文拿到名字，不必非凑够 3 个音级。
@@ -579,12 +818,19 @@ const QUAL=[["",[0,4,7],0],["m",[0,3,7],0.2],["7",[0,4,7,10],1],["m7",[0,3,7,10]
             ["sus4",[0,5,7],2],["sus2",[0,2,7],2],["add9",[0,2,4,7],2.5],
             ["maj7",[0,4,7,11],2],["6",[0,4,7,9],2.5],["dim",[0,3,6],3]];
 const CTX_W=1.4;
-function detectChords(plucks){
+function detectChords(plucks,beats){
   if(!plucks.length)return [];
   let end=0;for(const n of plucks){const e=n.s+(n.d||0.1);if(e>end)end=e}
+  /* 切段：有拍点时按拍切（每 2 拍一段，和弦通常按半小节/小节变），切点落在拍点上；
+     没有拍点才退回原来的固定 1.4 s。这样"这一段是哪个和弦"与节拍对齐，换型也跟着对齐。 */
+  const segs=[];
+  if(beats&&beats.length>2){
+    for(let i=0;i+1<beats.length;i+=2)segs.push([beats[i],beats[Math.min(i+2,beats.length-1)]]);
+  }
+  if(!segs.length)for(let t0=0;t0<end;t0+=CTX_W)segs.push([t0,t0+CTX_W]);
   const out=[];
-  for(let t0=0;t0<end;t0+=CTX_W){
-    const t1=t0+CTX_W,w=Array(12).fill(0);let bass=999;
+  for(const [t0,t1] of segs){
+    const w=Array(12).fill(0);let bass=999;
     for(const n of plucks){
       const s=n.s,e=s+Math.max(0.05,n.d||0.1);
       const ov=Math.min(e,t1)-Math.max(s,t0);
@@ -628,7 +874,9 @@ function inKey(name,key){
 }
 function transName(name,t){
   if(!t)return name;
-  const m=/^([A-G])([#b]?)(.*)$/.exec(name);if(!m)return name;
+  /* 名字可能已经过 pretty()（♯/♭），先归一成 ASCII 再解析，否则 ♯ 会留进后缀变成 "G♯♯" */
+  const raw=name.replace(/♯/g,"#").replace(/♭/g,"b");
+  const m=/^([A-G])([#b]?)(.*)$/.exec(raw);if(!m)return name;
   const base={C:0,D:2,E:4,F:5,G:7,A:9,B:11}[m[1]]+(m[2]==="#" ?1:m[2]==="b"?-1:0);
   return PCN[((base+t)%12+12)%12]+m[3];
 }
@@ -702,16 +950,18 @@ function matchShape(pitches,capo,prevMax,canon,maxEx,wantName,key){
 }
 /* 指法：先试整张和弦图（手按整型、只拨其中几根），套不上才退回逐音搜索。
    grips = 每个时刻"手按在哪"，播放时圆点和和弦名都从这里来，两者不会再打架。 */
-function assignFingerings(plucks,capo,fold,useShapes,mf){
+function assignFingerings(plucks,capo,fold,useShapes,mf,beats){
   if(useShapes==null)useShapes=useShapeGrip;
   const M=mf==null?MAX_FRET:mf;
+  /* 换手吸附只在真的用手型时才有意义：chooseCapo 走逐音评分，不传 beats，也就不吸附（省时间） */
+  const snapB=(useShapes&&snapToBeat&&beats&&beats.length>1)?beats:null;
   const place=new Array(plucks.length).fill(null),grips=[];
   let skipped=0,folded=0,spanSum=0,fretSum=0,overSum=0,prevMax=0,lastGrip=null,cur=null;
   const canon={};                                /* 和弦名 → 这首曲子统一用哪种手型 */
   const prevF=[null,null,null,null,null,null];
   const W=0.6;                                   /* 半秒内起音的音一起看：分解和弦也算一个和弦 */
   /* 上下文：整首曲子先切段判一次和弦、估一次调性。不用形状时（chooseCapo 的评分）不算，省时间。 */
-  const ctx=useShapes?detectChords(plucks):[],key=useShapes?estKey(plucks):null;
+  const ctx=useShapes?detectChords(plucks,beats):[],key=useShapes?estKey(plucks):null;
   let i=0,n=plucks.length,q=0;
   while(i<n){
     const t0=plucks[i].s;let j=i;
@@ -732,7 +982,7 @@ function assignFingerings(plucks,capo,fold,useShapes,mf){
       for(const x of cand)if(x.v<drop.v||(x.v===drop.v&&Math.abs(x.midi-60)>Math.abs(drop.midi-60)))drop=x;
       skipped++;g=g.filter(x=>x!==drop);
     }
-    let hitGrip=null;
+    let hitGrip=null,slip=null;
     if(useShapes&&g.length){
       /* 手型还罩得住主体就先不松：夹进 1–2 个旋律音不算"换和弦"（真人按着 C 让旋律在另一根弦上走），
          那些音由下面的容错分支另找弦。只有主体都塞不进去才重新选型。 */
@@ -741,9 +991,12 @@ function assignFingerings(plucks,capo,fold,useShapes,mf){
         const miss=g.filter(x=>!cur.pitch.has(x.midi)).length;
         hold=miss<=2&&miss<g.length;
       }
-      if(hold)hitGrip=cur;
+      /* 能罩住 ≠ 能落位：套图率再高，也不许出现一根弦两个品。 */
+      let slipFit=hold?fitGrip(cur,g):null;
+      if(slipFit){hitGrip=cur;slip=slipFit;}
       else{
-        if(cur){lastGrip.until=Math.min(lastGrip.until||t0,t0);cur=null;lastGrip=null}
+        /* 换手时刻吸附拍点：音集合不动，只挪「手型切换」的那一刻，提前一点到位 */
+        const gt=snapB?snapBeat(t0,snapB):t0;
         if(q<i)q=i;
         while(q<n&&plucks[q].s<t0+W)q++;
         const win=[];
@@ -751,34 +1004,29 @@ function assignFingerings(plucks,capo,fold,useShapes,mf){
         /* 上下文给名字；窗口里音多时允许 2 个非和弦音，少了只允许 1 个（免得把和弦拆散） */
         const ctxName=chordAt(ctx,t0),maxEx=win.length>=5?2:1;
         const hit=matchShape(win,capo,prevMax,canon,maxEx,ctxName,key);
-        if(hit){
-          cur={name:hit.name,fingers:hit.fingers,pitch:new Map(hit.pos.map(p=>[p.midi,p]))};
-          prevMax=hit.maxAbs;
-          if(!canon[hit.name])canon[hit.name]={s:hit.shName,t:hit.t};
-          for(const f of hit.fingers){fretSum++;spanSum+=f.f;overSum+=Math.max(0,f.f+capo-7);prevF[f.s]=f.f}
-          lastGrip={t:t0,name:hit.name,fingers:hit.fingers,dur:0,until:t0+8};
+        const cand=hit?{name:hit.name,fingers:hit.fingers,pitch:new Map(hit.pos.map(p=>[p.midi,p])),maxAbs:hit.maxAbs,shName:hit.shName,t:hit.t}:null;
+        /* 先试落位，落不下就当没套上：旧手型也先别松，交给下面的逐音分配 */
+        const alt=cand?fitGrip(cand,g):null;
+        if(alt){
+          if(cur){lastGrip.until=Math.min(lastGrip.until||gt,gt);cur=null;lastGrip=null}
+          cur=cand;prevMax=cand.maxAbs;
+          if(!canon[cand.name])canon[cand.name]={s:cand.shName,t:cand.t};
+          for(const f of cand.fingers){fretSum++;spanSum+=f.f;overSum+=Math.max(0,f.f+capo-7);prevF[f.s]=f.f}
+          lastGrip={t:gt,name:cand.name,fingers:cand.fingers.slice(),dur:0,until:gt+8};
           grips.push(lastGrip);
-          hitGrip=cur;
+          hitGrip=cur;slip=alt;
         }
       }
     }
-    if(hitGrip){
-      /* 型占着的弦：只算按品的（空弦那一格可以借给旋律音） */
-      const base=hitGrip.fingers,extraF=[];
-      const busy=new Set(base.filter(f=>f.f>0).map(f=>f.s));
-      for(const x of g){
-        const p=hitGrip.pitch.get(x.midi);
-        if(p){place[x.k]={s:p.s,f:p.f,n:p.pitch};continue}
-        /* 被容错掉的旋律音：另找一根型没按的弦，不动和弦型的按法 */
-        let pick=null;
-        for(const o of x.opts){if(!busy.has(o.s)){pick=o;break}}
-        if(!pick)pick=x.opts[0];                       /* 六根弦都被占了，只能借一根 */
-        if(pick){place[x.k]={s:pick.s,f:pick.f,n:x.midi};busy.add(pick.s);
-          extraF.push({s:pick.s,f:pick.f,mel:1})}      /* mel=1：这是旋律音，不属于和弦型 */
-        else skipped++;
+    if(hitGrip&&slip){
+      const extraF=[];
+      for(const a of slip){
+        place[a.k]={s:a.s,f:a.f,n:a.n};
+        if(a.mel)extraF.push({s:a.s,f:a.f,mel:1});     /* mel=1：这是旋律音，不属于和弦型 */
       }
-      /* 指板上也要画出来，否则"有声音没圆点"。只改当次的 grip，不动 cur.fingers（那是型本身） */
-      if(extraF.length&&lastGrip)lastGrip.fingers=base.concat(extraF);
+      /* 指板上也要画出来，否则"有声音没圆点"。按"这一组实际按了什么"重画：
+         旋律音借走的弦就用实际品覆盖，没借的弦回到型本身。 */
+      if(lastGrip)lastGrip.fingers=mergeFingers(hitGrip.fingers,extraF);
     }else if(g.length){
       let best=null;
       function dfs(ix,used,chosen,cost){
@@ -881,12 +1129,24 @@ function loadStatus(plucks,slaps,capo,fold,fing){
   else if(midiDoc&&!midiDoc.tracks.some(t=>t.isDrum))msg+="（没有鼓轨 → 没有拍击）";
   if(!plucks.length&&!slaps.length)return "已载入，但当前没有可播放的轨道";
   msg+="，约 "+Math.round(end)+" 秒";
+  if(midiDoc){
+    if(midiDoc.bpm){
+      const sg=midiDoc.sig||[4,4];
+      /* POP909 那类按"拍"标 1/4、2/4 的谱，成小节时按 4 拍算，别让状态行写成"1/4 拍一小节" */
+      const odd=(sg[1]===4&&sg[0]<4);
+      msg+=" · "+midiDoc.bpm+" BPM "+(odd?("（原标记 "+sg[0]+"/"+sg[1]+"，按 4/4 成小节）"):(sg[0]+"/"+sg[1]));
+    }else msg+=" · 无节拍信息";
+  }
   if(plucks.length){
-    const a=fing||assignFingerings(plucks,capo,fold);
+    const vs=[...new Set(plucks.map(n=>n.v))].sort((a,b)=>a-b);
+    msg+=vs.length===1?(" · 力度统一 "+vs[0]):(" · 力度 "+vs[0]+"–"+vs[vs.length-1]);
+    msg+=" · 扫弦"+(strumDirOn&&midiDoc&&midiDoc.beats&&midiDoc.beats.length>2?"按拍交替":"固定下扫");
+    const a=fing||assignFingerings(plucks,capo,fold,useShapeGrip,null,midiDoc&&midiDoc.beats);
     const bad=[];
     if(a.skipped)bad.push(a.skipped+" 个音无法分配到六根弦");
     if(a.octMoved)bad.push(a.octMoved+" 个音被降了八度（可在高级选项里关掉）");
     if(bad.length)msg+="（"+bad.join("；")+"）";
+    if(midiDoc&&midiDoc.beats&&midiDoc.beats.length>2&&snapToBeat)msg+=" · 换手已对拍网格";
   }
   return msg;
 }
@@ -895,9 +1155,10 @@ function recalc(){
   if(playing){$("st").textContent="改动将于下次播放生效";return}   /* 播放中换变调夹/模式会把指板和声音对不上 */
   if(!midiDoc){drawBoard();return}
   const {plucks,slaps}=currentLists();
-  const th=thinMode(plucks,mode),fold=mode!=="all";
+  const th0=thinMode(plucks,mode),fold=mode!=="all";
   planCapo=capoSel<0?chooseCapo(plucks):capoSel;
-  const fing=assignFingerings(th,planCapo,fold,useShapeGrip);
+  const th=mergeBeatsOn?mergeBeatGroups(th0,midiDoc.beats):th0;
+  const fing=assignFingerings(th,planCapo,fold,useShapeGrip,null,midiDoc.beats);
   songCs=gripsToChords(fing.grips);
   drawBoard();
   $("st").textContent=loadStatus(th,slaps,planCapo,fold,fing);
@@ -914,12 +1175,12 @@ function renderTrackUI(){
       const sel=document.createElement("select");sel.className="drm";
       [["slap","拍击"],["skip","去掉"],["pluck","拨弦"]].forEach(([v,t])=>{const o=document.createElement("option");o.value=v;o.textContent=t;if((trackOpts[i]||defaultOpt(tr)).drums===v)o.selected=true;sel.appendChild(o)});
       sel.onchange=()=>{trackOpts[i]={drums:sel.value};if(playing)$("st").textContent="选择将于下次播放生效";else recalc()};
-      const nmEl=document.createElement("span");nmEl.className="nm";nmEl.textContent=tr.label;
+      const nmEl=document.createElement("span");nmEl.className="nm";nmEl.textContent=trackText(tr);
       lab.appendChild(nmEl);row.appendChild(lab);row.appendChild(sel);
     }else{
       const ck=document.createElement("input");ck.type="checkbox";ck.checked=(trackOpts[i]||defaultOpt(tr)).on!==false;
       ck.onchange=()=>{trackOpts[i]={on:ck.checked};if(playing)$("st").textContent="选择将于下次播放生效";else recalc()};
-      const nmEl=document.createElement("span");nmEl.className="nm";nmEl.textContent=tr.label;
+      const nmEl=document.createElement("span");nmEl.className="nm";nmEl.textContent=trackText(tr);
       lab.appendChild(ck);lab.appendChild(nmEl);row.appendChild(lab);
     }
     const ct=document.createElement("span");ct.className="ct";ct.textContent=tr.notes.length+" 音";
@@ -988,24 +1249,51 @@ function playMidi(){
   if(!midiDoc||!midiDoc.tracks.length){$("st").textContent="请先载入 MIDI";return}
   const {plucks,slaps}=collectPlayLists(midiDoc.tracks,trackOpts);
   if(!plucks.length&&!slaps.length){$("st").textContent="请先勾选要播放的轨道";return}
-  const th=thinMode(plucks,mode),fold=mode!=="all";
+  const th0=thinMode(plucks,mode),fold=mode!=="all";
+  /* 曲间响度归一：按本曲力度 RMS 补一个总增益（限制 ±6 dB），换歌不用重调音量 */
+  const vRms=th0.length?Math.sqrt(th0.reduce((s,n)=>s+(n.v/127)*(n.v/127),0)/th0.length):0.72;
+  const normGain=Math.max(0.5,Math.min(2,0.72/Math.max(0.08,vRms)));
   const capo=capoSel<0?chooseCapo(plucks):capoSel;
   planCapo=capo;manCapo=capoSel<0?0:capoSel;     /* 手按和弦时用 planCapo，见 curCapo() */
-  const off=strumOff(th);
-  const fing=assignFingerings(th,capo,fold,useShapeGrip);
+  const th=mergeBeatsOn?mergeBeatGroups(th0,midiDoc.beats):th0;
+  const off=strumOff(th,midiDoc.beats);
+  const fing=assignFingerings(th,capo,fold,useShapeGrip,null,midiDoc.beats);
   const evs=[];
   th.forEach((n,k)=>evs.push({kind:"pluck",s:n.s+off[k],n,p:fing.place[k]}));
   slaps.forEach(n=>evs.push({kind:"slap",s:n.s,n}));
-  evs.sort((a,b)=>a.s-b.s||(a.kind==="slap"?-1:1)||a.n.n-b.n.n);
+  /* 换手闷弦：按"起音组"看，手型一变，就把上一组还响着、这一组没重拨的弦掐掉。
+     真实吉他换和弦时会抬指/靠指腹止音；不这么做，两个和弦会叠在一起糊成一片。 */
+  if(muteOnChange&&fing.grips&&fing.grips.length){
+    const grpAt=t=>{let r=-1;for(let q=0;q<fing.grips.length&&fing.grips[q].t<=t;q++)r=q;return r};
+    const order=th.map((_,k)=>k).sort((a,b)=>th[a].s-th[b].s||th[a].n-th[b].n);
+    const lastS=[-1,-1,-1,-1,-1,-1],lastEnd=[-1,-1,-1,-1,-1,-1];let prev=-1,ai=0;
+    while(ai<order.length){
+      let j=ai;while(j+1<order.length&&th[order[j+1]].s-th[order[ai]].s<0.008)j++;
+      const g=order.slice(ai,j+1),t0=th[g[0]].s,gi=grpAt(t0);
+      if(prev>=0&&gi!==prev){
+        const keep=new Set(g.map(k=>fing.place[k]).filter(p=>p).map(p=>p.s));
+        /* 还按着的长音（时值没走完）不闷：那是连奏/延音，不是"忘了收" */
+        for(let s=0;s<6;s++)if(lastS[s]>=0&&!keep.has(s)&&t0>=lastEnd[s]-0.01)evs.push({kind:"mute",s:t0,str:s});
+      }
+      prev=gi;
+      for(const k of g){const p=fing.place[k];if(p){lastS[p.s]=t0;lastEnd[p.s]=t0+(th[k].d||0)}}
+      ai=j+1;
+    }
+  }
+  const RANK={mute:0,slap:1,pluck:2};
+  evs.sort((a,b)=>a.s-b.s||RANK[a.kind]-RANK[b.kind]||(a.n?a.n.n:0)-(b.n?b.n.n:0));
   const gen=++playGen,LOOK=0.15,rng=mulberry32(1);
   const songEnd=evs.length?evs[evs.length-1].s:0;
   let next=0,lastHit="",finished=false;
   const t0=ctx.currentTime+0.08;
   endAt=t0+songEnd+2.2;playing=true;si=-1;grips=fing.grips;songCs=gripsToChords(grips);
+  viewFrom=null;                                  /* 新曲从默认窗口起，别继承上一首的高把位 */
   drawBoard(capo);                               /* 先置 playing 再画，否则会留下手按和弦的圆点；指板按实际变调夹画 */
   for(let i=0;i<6;i++)refreshString(i);
   const skipMsg=fing.skipped?("（有 "+fing.skipped+" 个音无法分配到六根弦）"):"";
   const skipUntil=performance.now()+4000;
+  const normMsg=Math.abs(normGain-1)>=0.03?("响度补偿 ×"+normGain.toFixed(2)):"";
+  const normUntil=performance.now()+5000;
   function finish(){
     if(finished||gen!==playGen)return;
     finished=true;playing=false;
@@ -1021,15 +1309,21 @@ function playMidi(){
     let msg="播放中 "+fmtTime(score)+" / "+fmtTime(songEnd);
     if(lastHit)msg+=" · "+lastHit;
     if(skipMsg&&performance.now()<skipUntil)msg+=skipMsg;
+    if(normMsg&&performance.now()<normUntil)msg+=" · "+normMsg;
     $("st").textContent=msg;
   }
   function fire(ev){
     const when=t0+ev.s,now=ctx.currentTime;
     if(when<now-0.3)return;    /* 主线程卡一下会晚到；50 ms 就丢会让整拍消失，但放宽太多又会在卡顿后一次补放一坨 */
     const at=Math.max(when,now);
+    if(ev.kind==="mute"){damp(ev.str,at,0.015);return}
     if(ev.kind==="pluck"){
       if(!ev.p)return;
-      pluck(ev.p.s,ev.p.n,ev.n.v/127,at,{fret:ev.p.f,capo,dur:ev.n.d,gen,onPlay:()=>{if(gen===playGen)lastHit=dispStr(ev.p.s)+" "+fretText(ev.p.f,ev.p.n,capo)}});
+      /* 滑块当整体力度上限（90 为基准）；曲间再乘响度归一，播放中拖动即时生效 */
+      const vel=Math.min(1,ev.n.v/127*($("vel").value/90)*normGain);
+      pluck(ev.p.s,ev.p.n,vel,at,{fret:ev.p.f,capo,dur:ev.n.d,gen,onPlay:()=>{if(gen!==playGen)return;
+        lastHit=dispStr(ev.p.s)+" "+fretText(ev.p.f,ev.p.n,capo);
+        setMidiLabel(ev.p.s,ev.p.n,ev.p.f,capo)}});   /* 弦位标签写实际品位：17 品这种超出指板可视范围的音也能读出来 */
       endAt=Math.max(endAt,at+2.2);
     }else if(playSlap(ev.n.n,ev.n.v,at,rng)){
       const name=slapName(ev.n.n);
@@ -1055,11 +1349,12 @@ function playMidi(){
     while(gidx+1<grips.length&&grips[gidx+1].t<=score)gidx++;
     const g=gidx>=0?grips[gidx]:null;
     const act=g&&score<g.until?g:null;
+    /* 用 g 而不是 act：手型之间的空隙里 g 还是上一个型，窗口不会闪回默认 */
+    if(fitView(g?g.fingers:null))drawBoard(planCapo);
     paintFingers(act?act.fingers:null);
     let k=si;while(k+1<songCs.length&&songCs[k+1].t<=score)k++;
     const hold=!!(act&&act.name),lab=act?(act.name?null:gripLabel(act.fingers)):gripLabel(null);
     if(k!==si||hold!==lastHold||lab!==lastLab){si=k;lastHold=hold;lastLab=lab;paintCS(hold,lab)}
-    paintNow(ctx.currentTime,act?act.name:"",lab);
   }
   $("st").textContent="播放中…"+(skipMsg||"");
   paintUI();
@@ -1088,13 +1383,202 @@ $("shp").onchange=e=>{
   if(playing){$("st").textContent="改动将于下次播放生效";return}
   if(midiDoc)recalc();
 };
+$("snap").onchange=e=>{
+  snapToBeat=e.target.checked;
+  if(playing){$("st").textContent="改动将于下次播放生效";return}
+  if(midiDoc)recalc();
+};
+$("mrg").onchange=e=>{
+  mergeBeatsOn=e.target.checked;
+  if(playing){$("st").textContent="改动将于下次播放生效";return}
+  if(midiDoc)recalc();
+};
+$("mtc").onchange=e=>{muteOnChange=e.target.checked;};      /* 只影响播放调度，不用重算指法 */
+$("sd").onchange=e=>{
+  strumDirOn=e.target.checked;
+  if(playing){$("st").textContent="改动将于下次播放生效";return}
+  if(midiDoc)recalc();
+};
 
 drawBoard();
 /* 提示是浮层，点别处就收起来，免得一直盖住指板 */
 const tipBox=document.querySelector("details.tip");
 if(tipBox)document.addEventListener("pointerdown",e=>{if(tipBox.open&&!tipBox.contains(e.target))tipBox.open=false});
 
+/* ---- 六线谱与 MusicXML 导出 ----
+   谱面网格 = 每拍 4 格（16 分音符）。弦品直接取 assignFingerings 的 place，
+   所以谱上写的、指板画的、耳朵听的是同一份指法，不会对不上。 */
+const SCORE_PER_BEAT=4;
+const SCORE_SL=["e","B","G","D","A","E"];        /* 从上到下：1 弦（高音 e）→ 6 弦（低音 E） */
+const SCORE_TUNE=[["E",4],["B",3],["G",3],["D",3],["A",2],["E",2]];   /* 与 SCORE_SL 同序 */
+
+function scoreData(){
+  if(!midiDoc||!midiDoc.beats||midiDoc.beats.length<2)return null;
+  const {plucks}=currentLists();
+  if(!plucks.length)return null;
+  const th0=thinMode(plucks,mode),fold=mode!=="all";
+  const capo=planCapo||0;
+  const th=mergeBeatsOn?mergeBeatGroups(th0,midiDoc.beats):th0;
+  const fing=assignFingerings(th,capo,fold,useShapeGrip,null,midiDoc.beats);
+  return {plucks:th,place:fing.place,beats:midiDoc.beats,sig:midiDoc.sig||[4,4],capo};
+}
+/* 每小节几拍：x/4 里分子小于 3 的（POP909 的 1/4、2/4）是按 beat 标注，不是一小节真只有一两拍，
+   一律按 4/4 画小节线，否则一首歌会切成几百个一拍小节。x/8 保持原样。 */
+function beatsPerBar(sig){
+  const num=(sig&&sig[0])||4,den=(sig&&sig[1])||4;
+  if(den===4&&num<3)return 4;
+  return Math.max(1,num);
+}
+/* 把音按「第几小节 · 第几格 · 哪根弦」摆进格子 */
+function scoreBars(plucks,place,beats,sig,perBeat){
+  perBeat=perBeat||SCORE_PER_BEAT;
+  const bl=beats[1]-beats[0];if(!(bl>0))return null;
+  const step=bl/perBeat;
+  const cols=beatsPerBar(sig)*perBeat;
+  const map=new Map();let maxBar=-1;
+  for(let k=0;k<plucks.length;k++){
+    const p=place[k];if(!p)continue;
+    const g=Math.round(plucks[k].s/step);if(g<0)continue;
+    const bar=Math.floor(g/cols),col=g-bar*cols;
+    const key=bar+":"+col;
+    let cell=map.get(key);if(!cell){cell={};map.set(key,cell)}
+    if(cell[p.s]==null)cell[p.s]=p.f;
+    if(bar>maxBar)maxBar=bar;
+  }
+  if(maxBar<0)return null;
+  const bars=[];
+  for(let b=0;b<=maxBar;b++){
+    const cells=[];
+    for(let c=0;c<cols;c++)cells.push(map.get(b+":"+c)||null);
+    bars.push({no:b+1,cells});
+  }
+  return {cols,bars,step,sig,perBeat};
+}
+function renderScoreBox(){
+  const box=$("scoreBox");
+  const d=scoreData();
+  if(!d){box.innerHTML="";$("st").textContent=midiDoc?"这份文件没有可用的节拍信息，出不了谱":"请先载入 MIDI";return}
+  const m=scoreBars(d.plucks,d.place,d.beats,d.sig);
+  if(!m){box.innerHTML="";$("st").textContent="没有可分配到六根弦的音";return}
+  let h='<div class="hd2">六线谱 · 每小节 '+m.cols+' 格（1 格 = 16 分音符）· 变调夹 '+d.capo+' 品 · '+songTitle()+'</div>';
+  for(const bar of m.bars){
+    h+='<div class="bar"><div class="barno">第 '+bar.no+' 小节</div>';
+    for(let s=5;s>=0;s--){
+      h+='<div class="scrow"><b>'+SCORE_SL[5-s]+'</b>';
+      for(let c=0;c<m.cols;c++){
+        const cell=bar.cells[c],f=cell?cell[s]:null;
+        const cls=(c%(m.perBeat||4)===0?"q ":"")+(f!=null?"on":"");
+        h+='<i'+(cls?' class="'+cls+'"':'')+'>'+(f!=null?f:"-")+'</i>';
+      }
+      h+='</div>';
+    }
+    h+='</div>';
+  }
+  box.innerHTML=h;
+  $("st").textContent="六线谱已生成：第 1–"+m.bars.length+" 小节";
+}
+function songTitle(){
+  const t=($("fn").textContent||"").replace(/^[^\w\u4e00-\u9fff#]*/,"").replace(/^#\d+\s*/,"").trim();
+  return t||"未命名";
+}
+const xmlEsc=s=>String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
+const xmlType=d=>d>=16?"whole":d>=8?"half":d>=4?"quarter":d>=2?"eighth":"16th";
+const MIDI_STEP=[["C",0],["C",1],["D",0],["D",1],["E",0],["F",0],["F",1],["G",0],["G",1],["A",0],["A",1],["B",0]];
+function toMusicXML(plucks,place,beats,sig,capo,title){
+  const bl=beats[1]-beats[0];if(!(bl>0))return "";
+  const dpb=16/(sig[1]||4);                    /* 每拍 divisions 数（divisions=4 → 每四分音符 4 份） */
+  const bpb=beatsPerBar(sig);
+  const barTicks=Math.max(1,Math.round(dpb*bpb));
+  const tick=t=>Math.round(t/bl*dpb);
+  const evs=[];
+  for(let k=0;k<plucks.length;k++){const p=place[k];if(!p)continue;evs.push({tick:tick(plucks[k].s),s:p.s,f:p.f,n:p.n})}
+  if(!evs.length)return "";
+  evs.sort((a,b)=>a.tick-b.tick||a.s-b.s);
+  const grp=[];
+  for(const e of evs){
+    const g=grp[grp.length-1];
+    if(g&&g.tick===e.tick)g.notes.push(e);else grp.push({tick:e.tick,notes:[e]});
+  }
+  /* 从第一个音所在小节的开头算起，别把前面几十秒空白也铺成空小节 */
+  const base=Math.floor(grp[0].tick/barTicks)*barTicks;
+  for(const g of grp)g.tick-=base;
+  const bars=Math.floor(grp[grp.length-1].tick/barTicks)+1;
+  const L=[];
+  L.push('<?xml version="1.0" encoding="UTF-8"?>');
+  L.push('<!DOCTYPE score-partwise PUBLIC "-//Recordare//DTD MusicXML 3.1 Partwise//EN" "http://www.musicxml.org/dtds/partwise.dtd">');
+  L.push('<score-partwise version="3.1">');
+  L.push('<work><work-title>'+xmlEsc(title)+'</work-title></work>');
+  L.push('<identification><encoding><software>guitar_synth</software></encoding></identification>');
+  L.push('<part-list><score-part id="P1"><part-name>Guitar TAB</part-name></score-part></part-list>');
+  L.push('<part id="P1">');
+  let gi=0;
+  for(let b=0;b<bars;b++){
+    const m0=b*barTicks;
+    L.push('<measure number="'+(b+1)+'">');
+    if(b===0){
+      let tun='';
+      SCORE_TUNE.forEach(([st,oc],i)=>{tun+='<staff-tuning line="'+(i+1)+'"><tuning-step>'+st+'</tuning-step><tuning-octave>'+oc+'</tuning-octave></staff-tuning>'});
+      L.push('<attributes><divisions>4</divisions><key><fifths>0</fifths></key>'+
+        '<time><beats>'+bpb+'</beats><beat-type>'+(sig[1]||4)+'</beat-type></time>'+
+        '<clef><sign>TAB</sign><line>5</line></clef>'+
+        '<staff-details><staff-lines>6</staff-lines>'+tun+'</staff-details></attributes>');
+      if(capo) L.push('<direction placement="above"><direction-type><words>Capo '+capo+'</words></direction-type></direction>');
+    }
+    let cur=0;
+    while(gi<grp.length&&grp[gi].tick<m0+barTicks){
+      const g=grp[gi],rel=Math.max(0,g.tick-m0);
+      if(rel>cur)L.push('<note><rest/><duration>'+(rel-cur)+'</duration><voice>1</voice><type>'+xmlType(rel-cur)+'</type></note>');
+      const nxt=(gi+1<grp.length)?grp[gi+1].tick:m0+barTicks;
+      const dur=Math.max(1,Math.min(barTicks-rel,nxt-g.tick));
+      g.notes.forEach((e,i)=>{
+        const pc=((e.n%12)+12)%12,[st,al]=MIDI_STEP[pc],oc=Math.floor(e.n/12)-1;
+        L.push('<note>'+(i?'<chord/>':'')+
+          '<pitch><step>'+st+'</step>'+(al?'<alter>1</alter>':'')+'<octave>'+oc+'</octave></pitch>'+
+          '<duration>'+dur+'</duration><voice>1</voice><type>'+xmlType(dur)+'</type>'+
+          '<notations><technical><string>'+(6-e.s)+'</string><fret>'+e.f+'</fret></technical></notations></note>');
+      });
+      cur=Math.max(cur,rel+dur);      /* 音有重叠时时间轴不能倒退，否则小节总时长会虚增 */
+      gi++;
+    }
+    L.push('</measure>');
+  }
+  L.push('</part></score-partwise>');
+  return L.join("\n");
+}
+/* 存文件：APK 里有 Java 桥就写到应用目录，浏览器里走 a[download] */
+function saveText(name,text){
+  if(window.RocomSave&&window.RocomSave.saveText){
+    try{
+      const ok=window.RocomSave.saveText(name,text);
+      $("st").textContent=ok?("已保存到 "+window.RocomSave.dir()+"\\"+name):"保存失败，换一台设备试试";
+      return;
+    }catch(e){}
+  }
+  try{
+    const u=URL.createObjectURL(new Blob([text],{type:"application/xml;charset=utf-8"}));
+    const a=document.createElement("a");a.href=u;a.download=name;a.style.display="none";
+    document.body.appendChild(a);a.click();document.body.removeChild(a);
+    setTimeout(()=>URL.revokeObjectURL(u),4000);
+    $("st").textContent="已导出："+name;
+  }catch(e){$("st").textContent="导出失败："+e.message}
+}
+function exportXML(){
+  const d=scoreData();
+  if(!d){$("st").textContent="没有可导出的内容（缺少节拍信息或轨道没勾选）";return}
+  const xml=toMusicXML(d.plucks,d.place,d.beats,d.sig,d.capo,songTitle());
+  if(!xml){$("st").textContent="没有可导出的音";return}
+  const base=songTitle().replace(/[\\/:*?"<>|]+/g,"_").slice(0,40)||"score";
+  saveText(base+".musicxml",xml);
+}
+$("score").onclick=renderScoreBox;
+$("xml").onclick=exportXML;
+
 window.GuitarSynth={parseMidi,isDrumTrack,trackRole,trackLabel,defaultOpt,collectPlayLists,strumOff,percWave,loadStatus,playMidi,stopMidi,setSong,assignFingerings,foldMidi,playableOn,fretSpan,thinMode,chooseCapo,recalc,
-  MAX_FRET,NF,OPEN,CH,SHAPES,KEYCHORDS,pluck,flash,flashBody,slapName,drawBoard,paintNow,paintFingers,curCapo,
-  matchShape,gripsToChords,transName,pretty,detectChords,chordAt,estKey,inKey,chordRootPC};
+  MAX_FRET,NF,OPEN,CH,SHAPES,KEYCHORDS,pluck,flash,flashBody,slapName,drawBoard,paintFingers,curCapo,
+  matchShape,gripsToChords,transName,pretty,detectChords,chordAt,estKey,inKey,chordRootPC,
+  snapBeat,nearestBeat,beatLenAt,beatAlign,mergeBeatGroups,coversAnyShape,decodeText,
+  quantizeToBeat,shapeRate,scoreBars,scoreData,toMusicXML,renderScoreBox,exportXML,gridDist,
+  fitView,boardFrom,
+  get snapToBeatOn(){return snapToBeat},set snapToBeatOn(v){snapToBeat=v},
+  get mergeBeatsOn(){return mergeBeatsOn},set mergeBeatsOn(v){mergeBeatsOn=v}};
 </script></body></html>
