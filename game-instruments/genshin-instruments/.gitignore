@@ -14,3 +14,10 @@ dist/
 android/build/
 *.apk
 *.idsig
+
+# 签名文件一律不入库（debug.keystore 与已装 APK 绑定，需本地自行保留）
+*.keystore
+*.jks
+*.p12
+*.pem
+*.key

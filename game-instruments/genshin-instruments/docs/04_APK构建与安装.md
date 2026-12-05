@@ -8,7 +8,9 @@
 - 锁 **sensorLandscape**（横屏，可左右翻转，不会转竖屏）
 - 全屏沉浸、常亮、离线可用（212 条采样全部打进安装包）
 - 签名是本地 debug keystore（`android/debug.keystore`，口令 `android`），自己用没问题，
-  上应用商店需要换正式签名
+  上应用商店需要换正式签名。**该文件不入库**（`.gitignore` 排除 `*.keystore`）：`build.sh`
+  发现缺失会自动生成一份，所以新克隆的仓库能直接打包，但签名是新的——手机上装过旧包的话
+  要先 `adb uninstall com.keke.genshininst`，或把自己备份的 `debug.keystore` 放回 `android/`
 
 安装：拷到手机点开安装（要允许"安装未知来源应用"），或 `adb install -r dist/genshin-instruments.apk`。
 覆盖安装要求签名一致——如果换过 `debug.keystore`，先 `adb uninstall com.keke.genshininst`。

@@ -24,3 +24,10 @@ _temp/
 # 真乐器线的 APK 打包产物（构建时把试听 MIDI 临时塞进 assets，不入库）
 real-instruments/**/dist/
 real-instruments/**/android/build/
+
+# 签名文件一律不入库
+*.keystore
+*.jks
+*.p12
+*.pem
+*.key
