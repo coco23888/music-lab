@@ -1,7 +1,8 @@
+import os
 from pathlib import Path
 import base64,json,urllib.request,urllib.error
 from playwright.sync_api import sync_playwright
-root=Path.cwd();base='http://62.234.71.186:17276'
+root=Path.cwd();base=os.environ.get('HANDPAN_BASE') or 'http://127.0.0.1:17276'
 password=(root/'dist/handpan_pass.txt').read_text().strip()
 auth='Basic '+base64.b64encode(('handpan:'+password).encode()).decode()
 try:

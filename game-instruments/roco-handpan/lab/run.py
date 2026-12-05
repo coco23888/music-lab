@@ -209,7 +209,7 @@ def main() -> None:
     print("\n出谱:", " ".join(cmd[1:]))
     subprocess.run(cmd, check=True)
     print(f"\n九音谱: {score}")
-    print("拖进 http://62.234.71.186:17276/ 就能听（导入在浏览器里算，不占服务器）")
+    print("拖进工作台的「导入」页就能听（导入在浏览器里算，不占服务器）")
 
 
 if __name__ == "__main__":

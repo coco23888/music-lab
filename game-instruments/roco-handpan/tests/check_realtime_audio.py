@@ -3,6 +3,7 @@ import argparse
 import functools
 import http.server
 import json
+import os
 import subprocess
 from pathlib import Path
 import threading
@@ -38,7 +39,7 @@ def main():
     server=None
     credentials=None
     if args.online:
-        url='http://62.234.71.186:17276/?realtime=2'
+        url=(os.environ.get('HANDPAN_BASE') or 'http://127.0.0.1:17276') + '/?realtime=2'
         credentials={'username':'handpan','password':(ROOT/'dist'/'handpan_pass.txt').read_text().strip()}
     else:
         class Quiet(http.server.SimpleHTTPRequestHandler):

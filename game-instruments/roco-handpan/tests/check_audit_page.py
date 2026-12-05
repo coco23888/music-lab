@@ -2,6 +2,7 @@
 import argparse
 import functools
 import http.server
+import os
 from pathlib import Path
 import threading
 
@@ -17,7 +18,7 @@ def main():
     args = parser.parse_args()
     server = None
     if args.online:
-        url = 'http://62.234.71.186:17276/_audit/canon-overlap/?fix=lazy1'
+        url = (os.environ.get('HANDPAN_BASE') or 'http://127.0.0.1:17276') + '/_audit/canon-overlap/?fix=lazy1'
         credentials = {'username':'handpan','password':(ROOT/'dist'/'handpan_pass.txt').read_text().strip()}
     else:
         class Quiet(http.server.SimpleHTTPRequestHandler):
