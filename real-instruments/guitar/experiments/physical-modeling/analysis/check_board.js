@@ -57,10 +57,12 @@ G.paintFingers(null);
 ok(doc.querySelectorAll('.s[data-i="1"] .c.hold').length === 0, "paintFingers(null) 清掉 s1 的高亮");
 ok(doc.querySelectorAll('.s[data-i="2"] .c.hold').length === 1, "s2 的和弦预设圆点未被误清（原有行为）");
 
-// ── 和弦型把位：默认 Am 型 + capo3，第 1 弦（i=5）空弦 → 64+3 = G4 ──
+// ── 左侧只剩弦号：第 1 弦（i=5）写 "1"，音名格已删（它白占 44px 横向空间）──
 G.drawBoard(3);
-const nt = doc.querySelector('.s[data-i="5"] .nt').textContent;
-ok(nt === "G4", "capo3 Am 型：1 弦音名 = G4（记的是实际发声音高）  实际 " + nt);
+const lb = doc.querySelector('.s[data-i="5"] .lb').textContent;
+ok(lb === "1", "左侧第 1 弦弦号 = 1  实际 " + lb);
+ok(doc.querySelector(".nt") === null, "音名格 .nt 已移除，宽度让给指板");
+ok(doc.querySelectorAll(".s .lb").length === 6, "六行都有弦号");
 
 // ── 超出可见窗口 → 最右列给 › 提示，且能被下一次 paintFingers 清掉 ──
 sel.value = "0"; sel.onchange({ target: sel });      // manCapo=0，窗口 0..15

@@ -28,11 +28,10 @@ label{font-size:13px;color:var(--mut)}
 #board{touch-action:none;user-select:none;-webkit-user-select:none;margin-top:10px}
 .hd,.s{display:flex;align-items:center}
 .hd{height:14px;font-size:10px;color:var(--mut)}
-.hd b{flex:1;text-align:center;font-weight:400;min-width:0}
-.hd .lb{width:18px;flex:none}.hd .nt{width:44px;flex:none}
+.hd b{flex:1;text-align:center;font-weight:400;min-width:0;letter-spacing:-.3px}
+.hd .lb{width:13px;flex:none}
 .s{height:44px}
-.lb{width:18px;font-size:11px;color:var(--mut);flex:none}
-.nt{width:44px;font-size:11px;text-align:right;padding-right:5px;font-weight:600;flex:none;white-space:nowrap;overflow:hidden;color:var(--mut)}
+.lb{width:13px;font-size:10px;color:var(--mut);flex:none;text-align:center}
 .fr{flex:1;display:flex;height:100%;position:relative;min-width:0}
 .fr::before{content:"";position:absolute;left:0;right:0;top:50%;height:var(--h);margin-top:calc(var(--h) / -2);background:var(--str);border-radius:2px}
 .c{flex:1;position:relative;border-left:1px solid var(--ln);min-width:0}
@@ -40,12 +39,12 @@ label{font-size:13px;color:var(--mut)}
 /* 变调夹：夹住的那一品（可见区第一列）用 accent 粗边 + 淡底，代替原来的整列染色 */
 .c.cp{background:color-mix(in srgb,var(--acc) 16%,transparent);border-left:3px solid var(--acc)}
 /* 音落在可见窗口右边（> capo+NF-1）时，最右列显示一个箭头，别让它静默消失 */
-.c.beyond::before{content:"›";position:absolute;right:1px;top:50%;transform:translateY(-50%);
-  color:var(--acc);font-size:11px;font-weight:700;line-height:1;z-index:2}
-.c.hold::after{content:"";position:absolute;left:50%;top:50%;width:15px;height:15px;margin:-7.5px 0 0 -7.5px;border-radius:50%;background:var(--dot);z-index:1}
-.c.open::after{background:var(--card);border:2px solid var(--dot)}
+.c.beyond::before{content:"›";position:absolute;right:0;top:50%;transform:translateY(-50%);
+  color:var(--acc);font-size:10px;font-weight:700;line-height:1;z-index:2}
+.c.hold::after{content:"";position:absolute;left:50%;top:50%;width:min(15px,74%);aspect-ratio:1;transform:translate(-50%,-50%);border-radius:50%;background:var(--dot);z-index:1}
+.c.open::after{background:var(--card);border:1.5px solid var(--dot)}
 .s.mute{opacity:.45}
-.s.busy .nt{color:var(--acc);font-weight:700}
+.s.busy .lb{color:var(--acc);font-weight:700}
 .s.hit{background:color-mix(in srgb,var(--acc) 13%,transparent)}
 .s.hit .lb{color:var(--acc);font-weight:700}
 .s.hit .fr::before{animation:v .45s ease-out}
@@ -240,12 +239,12 @@ function boardFrom(base){
 function drawBoard(capoIn){
   if(!playing)viewFrom=null;   /* 停着的时候窗口总从变调夹起，不把手按和弦的视图顶在高把位 */
   const b=$("board"),base=capoIn==null?manCapo:capoIn,from=boardFrom(base);
-  let h='<div class="hd"><span class="lb"></span><span class="nt"></span>';
+  let h='<div class="hd"><span class="lb"></span>';
   for(let k=0;k<NF;k++){const abs=from+k;h+="<b>"+(MARK[abs]?abs:"")+"</b>"}h+="</div>";
   for(let i=5;i>=0;i--){
     const f=CH[chord][i],at=f<0?-1:f+base;
     h+='<div class="s'+(f<0&&!playing?" mute":"")+'" data-i="'+i+'" style="--h:'+TH[i]+'px">'
-      +'<span class="lb">'+(6-i)+'</span><span class="nt">'+(f<0?"×":nm(OPEN[i]+f+base))+'</span><div class="fr">';
+      +'<span class="lb">'+(6-i)+'</span><div class="fr">';
     for(let k=0;k<NF;k++){const abs=from+k;
       h+='<i class="c'+(abs===base&&base>0?" cp":"")+(abs===at&&!playing?" hold"+(f===0?" open":""):"")+'" data-f="'+abs+'"></i>'}
     h+="</div></div>";
@@ -309,15 +308,10 @@ function paintCS(hold,label){
 /* 没套上和弦图时只说实话：手上按着几个音。一个音不叫和弦，别硬套名字 */
 function gripLabel(f){const n=f?f.length:0;return n+" 个音"}
 function refreshString(i){
+  /* 左侧只留弦号：音名/品数在圆点列和顶部品号上，写在这一列要吃掉 44px 横向空间 */
   const el=document.querySelector('.s[data-i="'+i+'"]'),info=midiUi[i];if(!el)return;
-  const nt=el.querySelector(".nt");
-  if(info){el.classList.remove("mute");el.classList.add("busy");nt.textContent=nm(info.n)}
-  else{
-    el.classList.remove("busy");
-    const f=CH[chord][i],c=manCapo;
-    if(playing){el.classList.remove("mute");nt.textContent=nm(OPEN[i])}
-    else{el.classList.toggle("mute",f<0);nt.textContent=f<0?"×":nm(OPEN[i]+f+c)}
-  }
+  if(info){el.classList.remove("mute");el.classList.add("busy")}
+  else{el.classList.remove("busy");if(!playing)el.classList.toggle("mute",CH[chord][i]<0)}
 }
 function setMidiLabel(i,midi,fret,capo){
   const tok={n:midi,f:fret,capo:capo||0};midiUi[i]=tok;
